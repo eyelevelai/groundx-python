@@ -32,7 +32,7 @@ if typing.TYPE_CHECKING:
         reassemble_custom_outputs_from_xray,
         select_relationship_parent,
     )
-    from .final_output import serialize_final_output
+    from .final_output import saved_output_rules, serialize_final_output
     from .prompt import (
         FinalFieldPath,
         ObjectStore,
@@ -97,6 +97,7 @@ __all__ = [
     "reassemble_custom_outputs_from_xray",
     "select_relationship_parent",
     "serialize_final_output",
+    "saved_output_rules",
 ]
 
 _EXPORT_MODULES = {
@@ -145,6 +146,7 @@ _EXPORT_MODULES = {
     "reassemble_custom_outputs_from_xray": ".custom_outputs",
     "select_relationship_parent": ".custom_outputs",
     "serialize_final_output": ".final_output",
+    "saved_output_rules": ".final_output",
 }
 
 

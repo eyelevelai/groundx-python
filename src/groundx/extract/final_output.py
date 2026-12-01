@@ -2,7 +2,66 @@ import copy
 import json
 import typing
 
-from .prompt.utility import FinalFieldPath, _encode_pointer  # pyright: ignore[reportPrivateUsage]
+from .custom_outputs import _child_destinations  # pyright: ignore[reportPrivateUsage]
+from .prompt.utility import FinalFieldPath, _encode_pointer, _resolve_final_field  # pyright: ignore[reportPrivateUsage]
+from .utility import coerce_value
+
+
+def saved_output_rules(
+    workflow_extract: typing.Mapping[str, typing.Any],
+    metadata: typing.Mapping[str, typing.Any],
+) -> tuple[dict[str, dict[str, typing.Any]], set[str]]:
+    """Read saved defaults from the loaded workflow using its existing routes."""
+    raw_rules = metadata.get("output_containers")
+    if raw_rules is None:
+        raw_rules = {}
+    if not isinstance(raw_rules, dict):
+        raise ValueError("invalid output container metadata")
+    rules = dict(typing.cast(dict[str, dict[str, typing.Any]], raw_rules))
+    required: set[str] = set()
+    required_routes: dict[str, set[str]] = {}
+    destinations = _child_destinations(metadata.get("output_relationships"))
+    routes = metadata.get("custom_output_routes", [])
+    authored_groups = workflow_extract.get("_groundx_persisted_extract", {})
+    groups = {
+        **(authored_groups if isinstance(authored_groups, dict) else {}),
+        **workflow_extract,
+    }
+    group_metadata = metadata.get("workflow_group_metadata", {})
+    for route in routes:
+        path, group = route["final_path"], route["workflow_group"]
+        parts = FinalFieldPath.parse(path).segments
+        scope = group_metadata.get(group, {}).get("output_scope")
+        schema_parts = (group, *parts) if scope == "document_root" else parts
+        try:
+            _, _, _, field = _resolve_final_field(groups, FinalFieldPath.parse(_encode_pointer(schema_parts)))
+        except ValueError:
+            continue
+        prompt = field.get("prompt", {})
+        targets = {path}
+        if len(parts) > 1 and parts[1] == "*" and parts[0] in destinations:
+            targets = {_encode_pointer((*target, *parts[1:])) for target in destinations[parts[0]]}
+        if prompt.get("required") is True:
+            required_routes[path] = targets
+        if "default" not in prompt:
+            continue
+        value = prompt["default"]
+        field_type = prompt.get("type")
+        if isinstance(value, str) and "str" not in (field_type or []):
+            try:
+                value = json.loads(value)
+            except ValueError:
+                pass
+        if value is None and "null" not in (field_type or []):
+            continue
+        coerced = coerce_value(value, field_type)
+        if coerced.matched:
+            for target in targets:
+                rules.setdefault(target, {"default_json": json.dumps(coerced.value)})
+    for source, targets in required_routes.items():
+        if any(target == path or target.startswith(path + "/") for target in targets for path in rules):
+            required.add(source)
+    return rules, required
 
 
 def serialize_final_output(
@@ -12,7 +71,6 @@ def serialize_final_output(
     *,
     indent: typing.Optional[int] = None,
     relationships: typing.Sequence[typing.Any] = (),
-    legacy_missing_collections: typing.AbstractSet[str] = frozenset(),
 ) -> str:
     """Apply compiled rules to a freshly assembled output tree and encode it.
 
@@ -23,12 +81,6 @@ def serialize_final_output(
     """
     _omit_undeclared_unmatched(output, rules, relationships)
     default_containers: typing.Set[int] = set()
-    for path in legacy_missing_collections & rules.keys():
-        segments = FinalFieldPath.parse(path).segments
-        for parent, _, _ in _output_parents(output, segments[:-1], default_containers):
-            if parent.get(segments[-1]) == []:
-                parent.pop(segments[-1])
-
     # Apply the parent rule first so its configured default can supply records.
     for path in sorted(rules, key=lambda item: item.count("/")):
         rule = rules[path]

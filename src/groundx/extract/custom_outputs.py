@@ -133,25 +133,30 @@ _SaveFact = dict[str, typing.Any]
 _SavePath = tuple[str, ...]
 
 
+def _child_destinations(relationships: typing.Any) -> dict[str, set[_SavePath]]:
+    destinations: dict[str, set[_SavePath]] = {}
+    if isinstance(relationships, list):
+        for relation in typing.cast(list[typing.Any], relationships):
+            if not isinstance(relation, dict):
+                continue
+            group = _get(relation, "child_group")
+            parent = _get(relation, "parent_group")
+            field = _get(relation, "parent_output_field")
+            unmatched = _get(relation, "unmatched_child_group")
+            if isinstance(group, str) and isinstance(parent, str) and isinstance(field, str):
+                destinations.setdefault(group, set()).add((parent, "*", field))
+            if isinstance(group, str) and isinstance(unmatched, str):
+                destinations.setdefault(group, set()).add((unmatched,))
+    return destinations
+
+
 class _SaveEvidence:
     """Keep serialization facts off the data used for matching and admission."""
 
     def __init__(self, paths: typing.AbstractSet[str], relationships: typing.Any) -> None:
         self.paths = {_pointer_parts(path) for path in paths}
         self.collection_sources: dict[_SavePath, set[str]] = {}
-        self.child_destinations: dict[str, set[_SavePath]] = {}
-        if isinstance(relationships, list):
-            for relation in typing.cast(list[typing.Any], relationships):
-                if not isinstance(relation, dict):
-                    continue
-                group = _get(relation, "child_group")
-                parent = _get(relation, "parent_group")
-                field = _get(relation, "parent_output_field")
-                unmatched = _get(relation, "unmatched_child_group")
-                if isinstance(group, str) and isinstance(parent, str) and isinstance(field, str):
-                    self.child_destinations.setdefault(group, set()).add((parent, "*", field))
-                if isinstance(group, str) and isinstance(unmatched, str):
-                    self.child_destinations.setdefault(group, set()).add((unmatched,))
+        self.child_destinations = _child_destinations(relationships)
         self.group_states: dict[str, set[str]] = {}
         self.scalar: dict[_SavePath, _SaveFact | None] = {}
         self.rows: dict[tuple[_SavePath, tuple[typing.Any, ...]], dict[_SavePath, _SaveFact]] = {}
@@ -278,7 +283,7 @@ class _SaveEvidence:
                     else:
                         continue  # An unmatched parent is not evidence of a missing step.
                 elif fact is None and concrete not in facts and (
-                    ("*" not in path and key not in parent) or omitted_object(value, concrete)
+                    (key not in parent) or omitted_object(value, concrete)
                 ):
                     fact = {"state": "omitted"}
                 if fact is None:
@@ -351,8 +356,7 @@ def reassemble_custom_outputs_from_xray(
     relationships = workflow.get("output_relationships")
     evidence = (
         _SaveEvidence(default_paths, relationships)
-        if default_paths and type(_get(xray, "outputDefaultsVersion")) is int
-        and _get(xray, "outputDefaultsVersion") == 1
+        if default_paths and isinstance(_get(xray, "outputDefaultEvidence"), typing.Mapping)
         else None
     )
 
@@ -414,7 +418,9 @@ def reassemble_custom_outputs_from_xray(
                             repeated=route_repeats,
                         )
                     continue
-                if route_value.repeated or _unwrap_match_value(route_value.value) is not None:
+                if fact != {"state": "omitted"} and (
+                    route_value.repeated or _unwrap_match_value(route_value.value) is not None
+                ):
                     route_satisfied[route_index] = True
                 if route_repeats:
                     _record_repeated_group_path(
@@ -1435,6 +1441,8 @@ def _route_is_required(
     route: typing.Mapping[str, typing.Any],
     workflow_extract: typing.Mapping[str, typing.Any],
 ) -> bool:
+    if route.get("required") is True:
+        return True
     workflow_group = route.get("workflow_group")
     workflow_field = route.get("workflow_field")
     if isinstance(workflow_group, str) and isinstance(workflow_field, str):

@@ -10,7 +10,7 @@ from ..services.upload import (
     OBJECT_STORE_TOTAL_TIMEOUT_SECONDS,
     Upload,
 )
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 from pydantic_core import InitErrorDetails
 from typing_extensions import Annotated
 
@@ -174,7 +174,6 @@ class XRayDocument(BaseModel):
     fileType: typing.Optional[str] = None
     fileSummary: typing.Optional[str] = None
     language: typing.Optional[str] = None
-    outputDefaultsVersion: typing.Optional[StrictInt] = None
     outputDefaultEvidence: typing.Optional[typing.Dict[str, typing.Any]] = None
 
     @classmethod
@@ -261,7 +260,7 @@ class XRayDocument(BaseModel):
             raise
 
     def get_extract(self) -> typing.Dict[str, typing.Any]:
-        xray_dict = self.model_dump(exclude_none=True, exclude={"outputDefaultsVersion", "outputDefaultEvidence"})
+        xray_dict = self.model_dump(exclude_none=True, exclude={"outputDefaultEvidence"})
 
         chunks_list: typing.List[typing.Dict[str, typing.Any]] = []
         for c in self.chunks:

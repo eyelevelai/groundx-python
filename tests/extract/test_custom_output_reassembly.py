@@ -95,7 +95,10 @@ def test_reassemble_custom_outputs_public_alias() -> None:
 
 def test_final_serialization_applies_only_confirmed_defaults() -> None:
     output = {"items": [{"amount": None}, {"amount": 0}, {}]}
-    rules = {"/items/*/amount": {"default_json": "5"}}
+    rules, _ = extract.saved_output_rules(
+        {"items": {"fields": {"amount": {"prompt": {"type": "int", "default": "5"}}}}},
+        {"custom_output_routes": [{"workflow_group": "items", "final_path": "/items/*/amount"}]},
+    )
     presence = {"/items/0/amount": {"state": "omitted"}}
 
     assert json.loads(extract.serialize_final_output(output, rules, presence)) == {

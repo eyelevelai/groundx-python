@@ -296,15 +296,12 @@ class TestGroundX(unittest.TestCase):
         chunk_evidence = {"customChunkOutputs": {"step": {"field": {"state": "supplied", "value": None}}}}
         document = XRayDocument.model_validate({
             "sourceUrl": "https://doc.pdf",
-            "outputDefaultsVersion": 1,
             "outputDefaultEvidence": document_evidence,
             "chunks": [{"outputDefaultEvidence": chunk_evidence}],
         })
 
-        self.assertEqual(document.outputDefaultsVersion, 1)
         self.assertEqual(document.outputDefaultEvidence, document_evidence)
         self.assertEqual(document.chunks[0].outputDefaultEvidence, chunk_evidence)
-        self.assertNotIn("outputDefaultsVersion", document.get_extract())
         self.assertNotIn("outputDefaultEvidence", document.get_extract())
         self.assertNotIn("outputDefaultEvidence", document.chunks[0].get_extract())
 
