@@ -76,6 +76,7 @@ class CustomOutputReassemblyResult:
     source_provenance: typing.List[CustomOutputSourceProvenance] = dataclasses.field(default_factory=list)
     final_record_provenance: typing.List[CustomOutputFinalRecordProvenance] = dataclasses.field(default_factory=list)
     scalar_candidate_sets: typing.List[CustomOutputScalarCandidateSet] = dataclasses.field(default_factory=list)
+    default_presence: typing.Dict[str, typing.Dict[str, typing.Any]] = dataclasses.field(default_factory=dict)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -108,6 +109,7 @@ class _RouteContainer:
 
 class _LineagedRecord(dict[str, typing.Any]):
     page_numbers: typing.Tuple[int, ...]
+    default_presence: typing.Optional[dict[tuple[str, ...], dict[str, typing.Any]]] = None
 
     def __init__(self) -> None:
         super().__init__()
@@ -125,6 +127,171 @@ class _ScalarCandidateState:
     selected: _ScalarCandidate
     alternatives: typing.Tuple[_ScalarCandidate, ...]
     route: typing.Mapping[str, typing.Any]
+
+
+_SaveFact = dict[str, typing.Any]
+_SavePath = tuple[str, ...]
+
+
+class _SaveEvidence:
+    """Keep serialization facts off the data used for matching and admission."""
+
+    def __init__(self, paths: typing.AbstractSet[str], relationships: typing.Any) -> None:
+        self.paths = {_pointer_parts(path) for path in paths}
+        self.collection_sources: dict[_SavePath, set[str]] = {}
+        self.child_destinations: dict[str, set[_SavePath]] = {}
+        if isinstance(relationships, list):
+            for relation in typing.cast(list[typing.Any], relationships):
+                if not isinstance(relation, dict):
+                    continue
+                group = _get(relation, "child_group")
+                parent = _get(relation, "parent_group")
+                field = _get(relation, "parent_output_field")
+                unmatched = _get(relation, "unmatched_child_group")
+                if isinstance(group, str) and isinstance(parent, str) and isinstance(field, str):
+                    self.child_destinations.setdefault(group, set()).add((parent, "*", field))
+                if isinstance(group, str) and isinstance(unmatched, str):
+                    self.child_destinations.setdefault(group, set()).add((unmatched,))
+        self.group_states: dict[str, set[str]] = {}
+        self.scalar: dict[_SavePath, _SaveFact | None] = {}
+        self.rows: dict[tuple[_SavePath, tuple[typing.Any, ...]], dict[_SavePath, _SaveFact]] = {}
+
+    def route_path(self, pointer: str) -> _SavePath | None:
+        parts = _pointer_parts(pointer)
+        if not parts:
+            return None
+        destinations = {parts}
+        if len(parts) > 1 and parts[1] == "*":
+            group = parts[0]
+            collections = self.child_destinations.get(group, set()) | {(group,)}
+            for collection in collections:
+                destinations.add(collection + parts[1:])
+                if collection in self.paths:
+                    self.collection_sources.setdefault(collection, set()).add(group)
+                    self.group_states.setdefault(group, set())
+        if any(
+            destination[:len(path)] == path
+            for destination in destinations
+            for path in self.paths
+        ):
+            return parts
+        return None
+
+    def observe(
+        self, container: typing.Any, route: typing.Mapping[str, typing.Any],
+        parts: _SavePath,
+    ) -> _SaveFact | None:
+        map_name = route.get("output_map")
+        step = route.get("step_name")
+        key = route.get("output_key")
+        if not isinstance(map_name, str) or not isinstance(step, str) or not isinstance(key, str):
+            return None
+        outputs = _get(container, map_name)
+        if not isinstance(outputs, typing.Mapping) or step not in outputs:
+            return None
+        step_value = typing.cast(typing.Mapping[str, typing.Any], outputs)[step]
+        if len(parts) > 1 and parts[1] == "*":
+            records = _get(step_value, "_records") if isinstance(step_value, typing.Mapping) else step_value
+            self.group_states.setdefault(parts[0], set()).add("empty" if records == [] else "present")
+
+        raw = _value_at_path(_get(container, "outputDefaultEvidence"), (map_name, step, key))
+        fact: _SaveFact | None = None
+        if isinstance(raw, typing.Mapping):
+            observation = typing.cast(typing.Mapping[str, typing.Any], raw)
+            state = observation.get("state")
+            if state == "omitted":
+                fact = {"state": "omitted"}
+            elif state == "supplied" and "value" in observation:
+                fact = {"state": "supplied", "value": observation["value"]}
+        if "*" not in parts:
+            # If the same route has another kind of observation, keep the
+            # normal candidate selection outcome for that path.
+            if parts not in self.scalar:
+                self.scalar[parts] = fact
+            elif self.scalar[parts] != fact:
+                self.scalar[parts] = None
+        return fact
+
+    def record_fact(
+        self, path: _SavePath, record_key: tuple[typing.Any, ...], fact: _SaveFact,
+    ) -> None:
+        index = path.index("*") if "*" in path else 1
+        relative = path[index + 1:] if "*" in path else path[1:]
+        self.rows.setdefault((path[:index], record_key), {}).setdefault(relative, fact)
+
+    def attach(self, records: dict[tuple[_SavePath, tuple[typing.Any, ...]], dict[str, typing.Any]]) -> None:
+        for key, facts in self.rows.items():
+            record = records.get(key)
+            if isinstance(record, _LineagedRecord):
+                record.default_presence = facts
+
+    def resolve(self, output: dict[str, typing.Any]) -> dict[str, _SaveFact]:
+        def collect(
+            node: typing.Any, parts: _SavePath, facts: dict[_SavePath, _SaveFact | None]
+        ) -> None:
+            if isinstance(node, _LineagedRecord) and node.default_presence:
+                facts.update({parts + key: value for key, value in node.default_presence.items()})
+            if isinstance(node, list):
+                for index, child in enumerate(typing.cast(list[typing.Any], node)):
+                    collect(child, parts + (str(index),), facts)
+            elif isinstance(node, dict):
+                for key, child in typing.cast(dict[str, typing.Any], node).items():
+                    collect(child, parts + (key,), facts)
+
+        def targets(
+            node: typing.Any, remaining: _SavePath, actual: _SavePath,
+        ) -> typing.Iterator[tuple[_SavePath, dict[str, typing.Any], str]]:
+            part, *rest = remaining
+            if not rest:
+                if isinstance(node, dict) and part != "*":
+                    yield actual + (part,), typing.cast(dict[str, typing.Any], node), part
+            elif part == "*" and isinstance(node, list):
+                for index, item in enumerate(typing.cast(list[typing.Any], node)):
+                    yield from targets(item, tuple(rest), actual + (str(index),))
+            elif isinstance(node, dict) and part in node:
+                yield from targets(typing.cast(dict[str, typing.Any], node)[part], tuple(rest), actual + (part,))
+
+        def omitted_object(node: typing.Any, path: _SavePath) -> bool:
+            if isinstance(node, dict) and node:
+                return all(
+                    omitted_object(value, path + (key,))
+                    for key, value in typing.cast(dict[str, typing.Any], node).items()
+                )
+            return facts.get(path) == {"state": "omitted"}
+
+        facts = dict(self.scalar)
+        collect(output, (), facts)
+        result: dict[str, _SaveFact] = {}
+        for path in self.paths:
+            if not path:
+                continue
+            for concrete, parent, key in targets(output, path, ()):
+                value = parent.get(key)
+                fact = facts.get(concrete)
+                sources = self.collection_sources.get(path)
+                if sources and (key not in parent or value == []):
+                    states = {state for group in sources for state in self.group_states[group]}
+                    if states == {"empty"}:
+                        fact = {"state": "supplied", "value": list[typing.Any]()}
+                    elif not states:
+                        fact = {"state": "omitted"}
+                    else:
+                        continue  # An unmatched parent is not evidence of a missing step.
+                elif fact is None and concrete not in facts and (
+                    ("*" not in path and key not in parent) or omitted_object(value, concrete)
+                ):
+                    fact = {"state": "omitted"}
+                if fact is None:
+                    continue
+                if concrete not in self.scalar and key in parent and value not in (None, "", [], {}):
+                    # A deduped record can have a valid value from another observation.
+                    if not omitted_object(value, concrete):
+                        continue
+                result[_encode_pointer(concrete)] = {
+                    **fact,
+                    **({"original": _plain_output(value)} if key in parent else {}),
+                }
+        return result
 
 
 _REPEATED_STEP_KINDS = {"keys", "summary"}
@@ -151,6 +318,7 @@ def reassemble_custom_outputs_from_xray(
     xray: typing.Any,
     *,
     workflow_extract: typing.Optional[typing.Mapping[str, typing.Any]] = None,
+    default_paths: typing.AbstractSet[str] = frozenset(),
 ) -> CustomOutputReassemblyResult:
     workflow = _workflow_metadata(workflow_extract)
     routes = workflow.get("output_routes") if workflow else None
@@ -180,8 +348,15 @@ def reassemble_custom_outputs_from_xray(
         typing.Set[typing.Tuple[str, ...]],
     ] = {}
     diagnostics: typing.List[CustomOutputDiagnostic] = []
+    relationships = workflow.get("output_relationships")
+    evidence = (
+        _SaveEvidence(default_paths, relationships)
+        if default_paths and type(_get(xray, "outputDefaultsVersion")) is int
+        and _get(xray, "outputDefaultsVersion") == 1
+        else None
+    )
 
-    for route_index, route in enumerate(routes):
+    for route_index, route in enumerate(typing.cast(list[typing.Any], routes)):
         route_satisfied[route_index] = False
         if not isinstance(route, dict):
             continue
@@ -190,23 +365,40 @@ def reassemble_custom_outputs_from_xray(
         if not isinstance(final_path, str):
             continue
         route_repeats = _repeated_route(route_map, step_kinds)
+        evidence_path = evidence.route_path(final_path) if evidence else None
+
+        def record_key_at(index: int | None) -> tuple[typing.Any, ...]:
+            return (*route_container.identity, route_map.get("step_name"), index)
+
+        def record_omission(index: int) -> None:
+            if evidence is not None and evidence_path is not None:
+                evidence.record_fact(evidence_path, record_key_at(index), {"state": "omitted"})
 
         for route_container in _route_containers(
             xray,
             route_map,
             repeated=route_repeats,
         ):
+            fact = (
+                evidence.observe(route_container.value, route_map, evidence_path)
+                if evidence is not None and evidence_path is not None
+                else None
+            )
             for route_value in _custom_route_values(
                 route_container.value,
                 route_map,
                 step_kinds=step_kinds,
+                record_omission=record_omission if evidence_path is not None else None,
             ):
                 pointer = final_path
-                record_key = (
-                    *route_container.identity,
-                    route_map.get("step_name"),
-                    route_value.record_index,
-                )
+                record_key = record_key_at(route_value.record_index)
+                if route_value.repeated and evidence is not None and evidence_path is not None:
+                    if fact is not None:
+                        evidence.record_fact(evidence_path, record_key, fact)
+                    elif _is_empty_output(route_value.value):
+                        evidence.record_fact(evidence_path, record_key, {
+                            "state": "supplied", "value": _plain_output(route_value.value),
+                        })
                 if route_value.repeated and _is_empty_output(route_value.value):
                     if route_value.conflicts:
                         _set_pointer(
@@ -271,12 +463,13 @@ def reassemble_custom_outputs_from_xray(
                         repeated=route_repeats,
                     )
 
+    if evidence is not None:
+        evidence.attach(repeated_records)
     _dedupe_repeated_group_outputs(
         final_output,
         repeated_group_paths,
         workflow_extract,
     )
-    relationships = workflow.get("output_relationships") if workflow else None
     relationship_output = None
     diagnostics.extend(
         _missing_required_route_diagnostics(
@@ -322,6 +515,7 @@ def reassemble_custom_outputs_from_xray(
         source_provenance=source_provenance,
         final_record_provenance=final_record_provenance,
         scalar_candidate_sets=_public_scalar_candidate_sets(scalar_candidates),
+        default_presence=evidence.resolve(final_output) if evidence is not None else {},
     )
 
 
@@ -329,10 +523,12 @@ def reassemble_custom_outputs(
     xray: typing.Any,
     *,
     workflow_extract: typing.Optional[typing.Mapping[str, typing.Any]] = None,
+    default_paths: typing.AbstractSet[str] = frozenset(),
 ) -> CustomOutputReassemblyResult:
     return reassemble_custom_outputs_from_xray(
         xray,
         workflow_extract=workflow_extract,
+        default_paths=default_paths,
     )
 
 
@@ -568,6 +764,7 @@ def _custom_route_values(
     route: typing.Mapping[str, typing.Any],
     *,
     step_kinds: typing.Mapping[str, str],
+    record_omission: typing.Callable[[int], None] | None = None,
 ) -> typing.List[_RouteValue]:
     output_map_name = route.get("output_map")
     step_name = route.get("step_name")
@@ -596,8 +793,11 @@ def _custom_route_values(
                 if not isinstance(record, typing.Mapping):
                     continue
                 conflicts = _record_conflicts_sibling(record, output_key)
-                if output_key not in record and not conflicts:
-                    continue
+                if output_key not in record:
+                    if record_omission is not None:
+                        record_omission(index)
+                    if not conflicts:
+                        continue
                 record_values.append(
                     _RouteValue(
                         value=record.get(output_key),
@@ -635,8 +835,11 @@ def _custom_route_values(
         for index, record in enumerate(step_value):
             if isinstance(record, typing.Mapping):
                 conflicts = _record_conflicts_sibling(record, output_key)
-                if output_key not in record and not conflicts:
-                    continue
+                if output_key not in record:
+                    if record_omission is not None:
+                        record_omission(index)
+                    if not conflicts:
+                        continue
                 values.append(
                     _RouteValue(
                         value=record.get(output_key),
@@ -1971,6 +2174,12 @@ def _merge_identity_record(
             target.page_numbers,
             source.page_numbers,
         )
+        if source.default_presence:
+            if target.default_presence is None:
+                target.default_presence = {}
+            for path, fact in source.default_presence.items():
+                if path not in target.default_presence or target.default_presence[path].get("state") == "omitted":
+                    target.default_presence[path] = fact
     for key, value in source.items():
         if key not in target or _match_value_absent(target.get(key)):
             target[key] = copy.deepcopy(value)

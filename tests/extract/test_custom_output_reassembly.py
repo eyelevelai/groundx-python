@@ -93,6 +93,16 @@ def test_reassemble_custom_outputs_public_alias() -> None:
     assert result.diagnostics == []
 
 
+def test_final_serialization_applies_only_confirmed_defaults() -> None:
+    output = {"items": [{"amount": None}, {"amount": 0}, {}]}
+    rules = {"/items/*/amount": {"default_json": "5"}}
+    presence = {"/items/0/amount": {"state": "omitted"}}
+
+    assert json.loads(extract.serialize_final_output(output, rules, presence)) == {
+        "items": [{"amount": 5}, {"amount": 0}, {}],
+    }
+
+
 def test_pure_legacy_workflow_is_not_applicable_to_custom_output_reassembly() -> None:
     result = reassemble_custom_outputs_from_xray(
         {

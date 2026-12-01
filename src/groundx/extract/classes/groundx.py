@@ -10,7 +10,7 @@ from ..services.upload import (
     OBJECT_STORE_TOTAL_TIMEOUT_SECONDS,
     Upload,
 )
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationError, field_validator
 from pydantic_core import InitErrorDetails
 from typing_extensions import Annotated
 
@@ -99,6 +99,7 @@ class Chunk(BaseModel):
     json_: typing.Optional[typing.List[typing.Any]] = Field(default=None, alias="json")
     multimodalUrl: typing.Optional[str] = None
     narrative: typing.Optional[typing.List[str]] = None
+    outputDefaultEvidence: typing.Optional[typing.Dict[str, typing.Any]] = None
     pageNumbers: Annotated[typing.List[int], Field(default_factory=list)]
     sectionKeywords: typing.Optional[str] = None
     sectionSummary: typing.Optional[str] = None
@@ -121,7 +122,7 @@ class Chunk(BaseModel):
         return [] if v is None else v
 
     def get_extract(self) -> typing.Dict[str, typing.Any]:
-        chunk_dict = self.model_dump(exclude_none=True)
+        chunk_dict = self.model_dump(exclude_none=True, exclude={"outputDefaultEvidence"})
 
         if "boundingBoxes" in chunk_dict:
             chunk_dict.pop("boundingBoxes")
@@ -173,6 +174,8 @@ class XRayDocument(BaseModel):
     fileType: typing.Optional[str] = None
     fileSummary: typing.Optional[str] = None
     language: typing.Optional[str] = None
+    outputDefaultsVersion: typing.Optional[StrictInt] = None
+    outputDefaultEvidence: typing.Optional[typing.Dict[str, typing.Any]] = None
 
     @classmethod
     def download(
@@ -258,7 +261,7 @@ class XRayDocument(BaseModel):
             raise
 
     def get_extract(self) -> typing.Dict[str, typing.Any]:
-        xray_dict = self.model_dump(exclude_none=True)
+        xray_dict = self.model_dump(exclude_none=True, exclude={"outputDefaultsVersion", "outputDefaultEvidence"})
 
         chunks_list: typing.List[typing.Dict[str, typing.Any]] = []
         for c in self.chunks:

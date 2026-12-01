@@ -291,6 +291,23 @@ class TestGroundX(unittest.TestCase):
                 _download_xray(gx)
             self.assertIn("Field required", str(cm.exception))
 
+    def test_xray_default_evidence_is_available_without_changing_extract_fields(self) -> None:
+        document_evidence = {"customDocumentOutputs": {"step": {"field": {"state": "omitted"}}}}
+        chunk_evidence = {"customChunkOutputs": {"step": {"field": {"state": "supplied", "value": None}}}}
+        document = XRayDocument.model_validate({
+            "sourceUrl": "https://doc.pdf",
+            "outputDefaultsVersion": 1,
+            "outputDefaultEvidence": document_evidence,
+            "chunks": [{"outputDefaultEvidence": chunk_evidence}],
+        })
+
+        self.assertEqual(document.outputDefaultsVersion, 1)
+        self.assertEqual(document.outputDefaultEvidence, document_evidence)
+        self.assertEqual(document.chunks[0].outputDefaultEvidence, chunk_evidence)
+        self.assertNotIn("outputDefaultsVersion", document.get_extract())
+        self.assertNotIn("outputDefaultEvidence", document.get_extract())
+        self.assertNotIn("outputDefaultEvidence", document.chunks[0].get_extract())
+
     def test_xray_get_extract(self) -> None:
         xray_doc = XRayDocument.model_validate(
             {
