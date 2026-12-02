@@ -99,7 +99,6 @@ class Chunk(BaseModel):
     json_: typing.Optional[typing.List[typing.Any]] = Field(default=None, alias="json")
     multimodalUrl: typing.Optional[str] = None
     narrative: typing.Optional[typing.List[str]] = None
-    outputDefaultEvidence: typing.Optional[typing.Dict[str, typing.Any]] = None
     pageNumbers: Annotated[typing.List[int], Field(default_factory=list)]
     sectionKeywords: typing.Optional[str] = None
     sectionSummary: typing.Optional[str] = None
@@ -122,7 +121,7 @@ class Chunk(BaseModel):
         return [] if v is None else v
 
     def get_extract(self) -> typing.Dict[str, typing.Any]:
-        chunk_dict = self.model_dump(exclude_none=True, exclude={"outputDefaultEvidence"})
+        chunk_dict = self.model_dump(exclude_none=True)
 
         if "boundingBoxes" in chunk_dict:
             chunk_dict.pop("boundingBoxes")
@@ -166,6 +165,9 @@ class DocumentPage(BaseModel):
 
 class XRayDocument(BaseModel):
     chunks: typing.List[Chunk]
+    customOutputFailures: typing.Optional[typing.List[typing.Dict[str, typing.Any]]] = Field(
+        default=None, exclude_if=lambda failures: not failures
+    )
     customDocumentOutputs: typing.Optional[typing.Dict[str, typing.Any]] = None
     documentPages: Annotated[typing.List[DocumentPage], Field(default_factory=list)]
     sourceUrl: str
@@ -174,7 +176,6 @@ class XRayDocument(BaseModel):
     fileType: typing.Optional[str] = None
     fileSummary: typing.Optional[str] = None
     language: typing.Optional[str] = None
-    outputDefaultEvidence: typing.Optional[typing.Dict[str, typing.Any]] = None
 
     @classmethod
     def download(
@@ -260,7 +261,7 @@ class XRayDocument(BaseModel):
             raise
 
     def get_extract(self) -> typing.Dict[str, typing.Any]:
-        xray_dict = self.model_dump(exclude_none=True, exclude={"outputDefaultEvidence"})
+        xray_dict = self.model_dump(exclude_none=True)
 
         chunks_list: typing.List[typing.Dict[str, typing.Any]] = []
         for c in self.chunks:

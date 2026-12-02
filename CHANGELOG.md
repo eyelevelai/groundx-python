@@ -5,6 +5,12 @@ Hand-written SDK surface changes. Generated releases are produced from
 
 ## Unreleased
 
+### Fixed
+
+- Custom-output readback preserves the difference between an absent collection step
+  and an explicitly empty result when the workflow declares a collection default.
+  Final output defaults fill missing keys after relationship placement.
+
 ### Added
 
 - Optional extraction `upload.url_aliases` and `Upload.storage_key` resolve current
