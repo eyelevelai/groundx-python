@@ -36,7 +36,7 @@ client.ingest(
             bucket_id=1234,
             file_name="my_file1.txt",
             file_type="txt",
-            source_url="https://my.source.url.com/file1.txt",
+            file_path="https://my.source.url.com/file1.txt",
         )
     ],
 )
@@ -103,7 +103,7 @@ async def main() -> None:
                 bucket_id=1234,
                 file_name="my_file1.txt",
                 file_type="txt",
-                source_url="https://my.source.url.com/file1.txt",
+                file_path="https://my.source.url.com/file1.txt",
             )
         ],
     )
