@@ -214,9 +214,19 @@ first parent in stable input order.
 
 - **GIVEN** relationship metadata declares parent and child list groups
 - **AND** custom output produces no non-empty records for one or both groups
+- **AND** the destination collection has no configured default
 - **WHEN** the SDK applies relationship metadata
 - **THEN** the absent relationship groups are treated as empty lists
 - **AND** no invalid relationship output diagnostic is emitted.
+
+#### Scenario: Defaulted collections distinguish a missing step from an empty result
+
+- **GIVEN** a compiled parent, nested child, unmatched child or standalone collection declares a default
+- **AND** the X-Ray has no reported custom-output failure
+- **WHEN** its source step is absent from every applicable X-Ray output map
+- **THEN** readback leaves the collection absent for final output defaulting
+- **AND** a returned empty step produces an empty collection for every applicable parent
+- **AND** returned child rows use the ordinary relationship matcher and stable order.
 
 #### Scenario: Undeclared ties attach to the first stable parent
 

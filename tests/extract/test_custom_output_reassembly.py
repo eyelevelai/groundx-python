@@ -1898,6 +1898,18 @@ def test_missing_relationship_list_groups_are_empty_lists() -> None:
     }
     assert result.relationship_output == result.final_output
 
+    workflow = typing.cast(dict[str, typing.Any], workflow_extract["workflow"])
+    workflow["output_containers"] = {"/meters/*/charges": {"type": "array", "nullable": False, "default_json": "[]"}}
+    outputs: dict[str, typing.Any] = {"meter_fields": {"_records": [{"meter_number": "A"}, {"meter_number": "B"}]}}
+
+    def meter_records() -> list:
+        readback = reassemble_custom_outputs({"chunks": [{"customChunkOutputs": outputs}]}, workflow_extract=workflow_extract)
+        return readback.final_output["meters"]
+
+    assert meter_records() == [{"meter_number": "A"}, {"meter_number": "B"}]
+    outputs["charge_fields"] = {"_records": []}
+    assert meter_records() == [{"meter_number": "A", "charges": []}, {"meter_number": "B", "charges": []}]
+
 
 def test_utility_routes_without_relationships_emit_diagnostic() -> None:
     workflow_extract = {
@@ -2191,6 +2203,15 @@ def test_identical_section_payloads_on_different_pages_are_not_collapsed() -> No
         {"final_path": "/sections/0", "page_numbers": (1,)},
         {"final_path": "/sections/1", "page_numbers": (2,)},
     ]
+
+    routes = workflow_extract["workflow"]["output_routes"]
+    routes.append({**routes[0], "workflow_field": "label", "output_key": "label", "final_path": "/sections/*/label"})
+    copies = [{"section_type": "fee"}, {"section_type": "fee", "label": ""}]
+    result = reassemble_custom_outputs(
+        {"chunks": [{"pageNumbers": [1], "customSectionOutputs": {"section_rows": row}} for row in copies]},
+        workflow_extract=workflow_extract, field_defaults={"/sections/*/label": "unknown"},
+    )
+    assert result.final_output == {"sections": [{"section_type": "fee", "label": ""}]}
 
 
 def test_singular_section_route_preserves_candidates_and_pages_across_shared_section_id() -> None:
