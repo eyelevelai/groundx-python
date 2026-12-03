@@ -8,7 +8,7 @@ class Prompt(BaseModel):
     model_config = ConfigDict(validate_by_name=True)
 
     attr_name: typing.Optional[str] = None
-    default: typing.Optional[str] = None
+    default: typing.Any = None
     description: typing.Optional[str] = None
     format: typing.Optional[str] = None
     identifiers: typing.Optional[typing.List[str]] = None
