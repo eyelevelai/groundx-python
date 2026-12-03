@@ -44,7 +44,7 @@ class AgentSettings(BaseModel):
         "typing",
     ]
     max_steps: int = 7
-    model_id: str = "gpt-5.4-mini"
+    model_id: str = "gpt-6.2-sol"
     reasoning_effort: typing.Optional[str] = None
     response_parse_max_retries: int = 3
     image_transport: str = "pil"

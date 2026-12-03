@@ -48,7 +48,7 @@ def test_agent_tool_uses_current_default_model_without_reasoning_effort(
         Logger("agent-tool-model-settings", "error"),
     )
 
-    assert CapturingOpenAIModel.calls[-1]["model_id"] == "gpt-5.4-mini"
+    assert CapturingOpenAIModel.calls[-1]["model_id"] == "gpt-6.2-sol"
     assert "reasoning_effort" not in CapturingOpenAIModel.calls[-1]
 
 
@@ -62,7 +62,7 @@ def test_agent_code_omits_reasoning_effort_when_none(
         Logger("agent-code-model-settings", "error"),
     )
 
-    assert CapturingOpenAIModel.calls[-1]["model_id"] == "gpt-5.4-mini"
+    assert CapturingOpenAIModel.calls[-1]["model_id"] == "gpt-6.2-sol"
     assert "reasoning_effort" not in CapturingOpenAIModel.calls[-1]
 
 
