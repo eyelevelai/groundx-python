@@ -12,6 +12,7 @@ from .document_type import DocumentType
 from .effective_policy import EffectivePolicy
 from .extraction_provenance import ExtractionProvenance
 from .file_access_policy import FileAccessPolicy
+from .llm_usage import LlmUsage
 from .process_level import ProcessLevel
 from .processing_status import ProcessingStatus
 
@@ -120,6 +121,13 @@ class DocumentDetail(UniversalBaseModel):
         pydantic.Field(
             alias="hostedSourceUrl",
             description="GroundX-hosted stored source URL, when available. Returned by document detail only; access still requires normal document authorization.",
+        ),
+    ] = None
+    llm_usage: typing_extensions.Annotated[
+        typing.Optional[LlmUsage],
+        FieldMetadata(alias="llmUsage"),
+        pydantic.Field(
+            alias="llmUsage", description="LLM token usage for the latest run. Returned by document detail only."
         ),
     ] = None
     status: typing.Optional[ProcessingStatus] = None

@@ -26,7 +26,10 @@ class WorkflowEngine(UniversalBaseModel):
     base_url: typing_extensions.Annotated[
         typing.Optional[str],
         FieldMetadata(alias="baseURL"),
-        pydantic.Field(alias="baseURL", description="The provider base URL used for requests by the selected service"),
+        pydantic.Field(
+            alias="baseURL",
+            description="The web address of your AI provider's API (for example https://api.openai.com/v1). If you set baseURL, you must also set apiKey, or GroundX rejects the workflow. Amazon SageMaker engines (service sagemaker) are the exception: they use AWS access instead of an apiKey.",
+        ),
     ] = None
     engine_id: typing_extensions.Annotated[
         typing.Optional[str],
@@ -54,7 +57,7 @@ class WorkflowEngine(UniversalBaseModel):
         FieldMetadata(alias="requestHeaders"),
         pydantic.Field(
             alias="requestHeaders",
-            description="Extra LLM request headers with string values, such as OpenAI-Project for usage tracking. They override headers set by GroundX. Set apiKey on the same engine; workflow create and update reject requestHeaders without it, except for service sagemaker, which uses IAM. SageMaker rejects authentication header overrides. GroundX sends other headers unchanged, but the provider may ignore them.",
+            description="Extra headers to send with each request to your AI provider. A header is a named value; for example, OpenAI-Project tracks usage by project. Each value must be text. GroundX sends your headers unchanged, and each one replaces any header of the same name that GroundX sets. If you set requestHeaders, you must also set apiKey, or GroundX rejects the workflow, because without your own key the request would run on GroundX's account. Amazon SageMaker engines (service sagemaker) don't need an apiKey, but they can't set the sign-in headers Authorization or api-key, or any header starting with x-amz-. Your provider may ignore headers it doesn't support.",
         ),
     ] = None
     request_passthrough: typing_extensions.Annotated[

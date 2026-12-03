@@ -78,6 +78,12 @@ if typing.TYPE_CHECKING:
     from .ingest_status_progress_errors import IngestStatusProgressErrors
     from .ingest_status_progress_processing import IngestStatusProgressProcessing
     from .ingest_status_progress_queued import IngestStatusProgressQueued
+    from .llm_usage import LlmUsage
+    from .llm_usage_model import LlmUsageModel
+    from .llm_usage_model_key_source import LlmUsageModelKeySource
+    from .llm_usage_stage import LlmUsageStage
+    from .llm_usage_stage_status import LlmUsageStageStatus
+    from .llm_usage_stages import LlmUsageStages
     from .message_response import MessageResponse
     from .meter_detail import MeterDetail
     from .process_level import ProcessLevel
@@ -187,6 +193,12 @@ _dynamic_imports: typing.Dict[str, str] = {
     "IngestStatusProgressErrors": ".ingest_status_progress_errors",
     "IngestStatusProgressProcessing": ".ingest_status_progress_processing",
     "IngestStatusProgressQueued": ".ingest_status_progress_queued",
+    "LlmUsage": ".llm_usage",
+    "LlmUsageModel": ".llm_usage_model",
+    "LlmUsageModelKeySource": ".llm_usage_model_key_source",
+    "LlmUsageStage": ".llm_usage_stage",
+    "LlmUsageStageStatus": ".llm_usage_stage_status",
+    "LlmUsageStages": ".llm_usage_stages",
     "MessageResponse": ".message_response",
     "MeterDetail": ".meter_detail",
     "ProcessLevel": ".process_level",
@@ -320,6 +332,12 @@ __all__ = [
     "IngestStatusProgressErrors",
     "IngestStatusProgressProcessing",
     "IngestStatusProgressQueued",
+    "LlmUsage",
+    "LlmUsageModel",
+    "LlmUsageModelKeySource",
+    "LlmUsageStage",
+    "LlmUsageStageStatus",
+    "LlmUsageStages",
     "MessageResponse",
     "MeterDetail",
     "ProcessLevel",
