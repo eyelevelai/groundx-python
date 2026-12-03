@@ -1525,7 +1525,7 @@ def _apply_relationships(
             result.setdefault(unmatched_child_group, [])
 
     for path in legacy_empty_paths:
-        for parent, _ in output_parents(result, path[:-1]):
+        for parent in output_parents(result, path[:-1]):
             parent.setdefault(path[-1], [])
     return result, diagnostics
 

@@ -63,25 +63,17 @@ def placed_paths(
     yield path
 
 
-def output_parents(
-    value: Any,
-    parts: Sequence[str],
-    allow_record_defaults: Callable[[dict[str, Any]], bool] | None = None,
-    eligible: bool = True,
-) -> Iterator[tuple[dict[str, Any], bool]]:
+def output_parents(value: Any, parts: Sequence[str]) -> Iterator[dict[str, Any]]:
     if not parts:
         if isinstance(value, dict):
-            yield value, eligible
+            yield value
         return
     head, *tail = parts
     if head == "*" and isinstance(value, list):
         for item in cast(list[Any], value):
-            allowed = eligible
-            if allowed and allow_record_defaults is not None and isinstance(item, dict):
-                allowed = allow_record_defaults(cast(dict[str, Any], item))
-            yield from output_parents(item, tail, allow_record_defaults, allowed)
+            yield from output_parents(item, tail)
     elif isinstance(value, dict) and head in value:
-        yield from output_parents(value[head], tail, allow_record_defaults, eligible)
+        yield from output_parents(value[head], tail)
 
 
 def apply_output_defaults(
@@ -91,7 +83,6 @@ def apply_output_defaults(
     *,
     root_name: Callable[[str], str] | None = None,
     retain_repeated_empty: Callable[[str, Any], bool] | None = None,
-    allow_record_defaults: Callable[[dict[str, Any]], bool] | None = None,
 ) -> None:
     """Fill absent keys on existing output objects and validate declared containers."""
 
@@ -100,7 +91,6 @@ def apply_output_defaults(
     def output_path(parts: tuple[str, ...]) -> tuple[str, ...]:
         return (root_name(parts[0]), *parts[1:]) if root_name is not None else parts
 
-    allow_defaults = allow_record_defaults is None or allow_record_defaults(output)
     raw_rules = metadata.get("output_containers", {})
     if raw_rules is None:
         raw_rules = {}
@@ -134,9 +124,9 @@ def apply_output_defaults(
             raise ValueError("invalid output container type or nullability")
         default = json.loads(rule["default_json"]) if "default_json" in rule else None
         key = parts[-1]
-        for parent, eligible in output_parents(output, parts[:-1], allow_record_defaults, allow_defaults):
+        for parent in output_parents(output, parts[:-1]):
             if key not in parent:
-                if not eligible or "default_json" not in rule:
+                if "default_json" not in rule:
                     continue
                 parent[key] = copy.deepcopy(default)
             value = parent[key]
@@ -153,9 +143,7 @@ def apply_output_defaults(
     for path, default in (field_defaults or {}).items():
         for placed in placed_paths(FinalFieldPath.parse(path).segments, relationships):
             parts = output_path(placed)
-            for parent, eligible in output_parents(output, parts[:-1], allow_record_defaults, allow_defaults):
-                if not eligible:
-                    continue
+            for parent in output_parents(output, parts[:-1]):
                 key = parts[-1]
                 if key not in parent:
                     parent[key] = copy.deepcopy(default)
