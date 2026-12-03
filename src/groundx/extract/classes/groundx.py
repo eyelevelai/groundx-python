@@ -165,9 +165,6 @@ class DocumentPage(BaseModel):
 
 class XRayDocument(BaseModel):
     chunks: typing.List[Chunk]
-    customOutputFailures: typing.Optional[typing.List[typing.Dict[str, typing.Any]]] = Field(
-        default=None, exclude_if=lambda failures: not failures
-    )
     customDocumentOutputs: typing.Optional[typing.Dict[str, typing.Any]] = None
     documentPages: Annotated[typing.List[DocumentPage], Field(default_factory=list)]
     sourceUrl: str

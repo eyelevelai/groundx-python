@@ -142,7 +142,6 @@ _GET_ALIASES: dict[str, tuple[str, ...]] = {
     "chunkId": ("chunk_id",),
     "customChunkOutputs": ("custom_chunk_outputs",),
     "customDocumentOutputs": ("custom_document_outputs",),
-    "customOutputFailures": ("custom_output_failures",),
     "customSectionOutputs": ("custom_section_outputs",),
     "documentPages": ("document_pages",),
     "pageNumbers": ("page_numbers",),
@@ -193,9 +192,6 @@ def reassemble_custom_outputs_from_xray(
     diagnostics: typing.List[CustomOutputDiagnostic] = []
 
     raw_rules = workflow.get("output_containers", {})
-    if _get(xray, "customOutputFailures"):
-        field_defaults = None
-        raw_rules = {}
     container_defaults: set[str] = (
         {
             path
