@@ -1,14 +1,19 @@
 import contextlib
+import hashlib
+import json
 import math
 import re
+import struct
 import threading
+import time
 import typing
 from collections import OrderedDict
+from datetime import datetime, timezone
 from types import MappingProxyType
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from ..settings.settings import ContainerSettings
-from .http import is_file_grant
+from .http import is_file_grant, is_native_signed_url
 from .logger import Logger
 
 OBJECT_STORE_CONNECT_TIMEOUT_SECONDS = 5.0
@@ -19,6 +24,77 @@ MAX_OBJECT_TAGS = 10
 MAX_OBJECT_TAG_KEY_LENGTH = 128
 MAX_OBJECT_TAG_VALUE_LENGTH = 256
 OBJECT_TAG_SAFE_PATTERN = re.compile(r"^[A-Za-z0-9 _.:/=+\-@]+$")
+
+
+def _signed_get_result(url: str) -> typing.Tuple[str, int]:
+    query = parse_qs(urlsplit(url).query)
+    if "X-Amz-Date" in query:
+        issued = datetime.strptime(query["X-Amz-Date"][0], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+        expires = int(issued.timestamp()) + int(query["X-Amz-Expires"][0])
+    else:
+        expires = int(query["Expires"][0])
+    return url, expires * 1000
+
+
+class FileLinkCache:
+    """Reuse authorized native GETs using the process's existing Redis client."""
+
+    def __init__(self, upload: "Upload", cache: typing.Any, document_id: str, task_id: str, mode: str, ttl_seconds: int) -> None:
+        self.upload = upload
+        self.cache = cache if document_id and task_id else None
+        self.document_id, self.task_id, self.mode = document_id, task_id, mode
+        self.ttl_seconds = ttl_seconds
+
+    def _read(self, key: str) -> typing.Optional[typing.Tuple[str, int]]:
+        if self.cache is None:
+            return None
+        try:
+            raw = self.cache.get(key)
+            if raw is None:
+                return None
+            if len(raw) > 8192:
+                return None
+            value = json.loads(raw)
+            url, expiry = value["url"], int(value["expires_at_ms"])
+            if urlsplit(url).scheme == "https" and is_native_signed_url(url) and expiry > int(time.time() * 1000) + 60000:
+                return url, expiry
+        except Exception:
+            self.cache = None
+        return None
+
+    def sign_get(self, reference: str) -> typing.Tuple[str, int]:
+        if self.cache is None:
+            return self.upload.sign_get(reference, self.ttl_seconds)
+        settings = self.upload.settings.upload
+        key = self.upload.storage_key(reference)
+        if not key:
+            raise ValueError("native GET reference is not in this store")
+        region = "us-east-1" if settings.type == "s4" else settings.get_region() or "us-east-1"
+        endpoint = (settings.signing_endpoint or settings.storage_endpoint or "").rstrip("/")
+        if not endpoint and settings.type != "s3":
+            endpoint = ("https://" if settings.ssl else "http://") + settings.base_domain
+        if settings.type == "s3" and endpoint in ("https://s3.amazonaws.com", f"https://s3.{region}.amazonaws.com"):
+            endpoint = ""
+        parts = [settings.type, endpoint, region, settings.bucket, self.document_id, self.task_id, key, self.mode, str(self.ttl_seconds)]
+        digest = hashlib.sha256()
+        for part in parts:
+            raw = part.encode("utf-8")
+            digest.update(struct.pack(">Q", len(raw)))
+            digest.update(raw)
+        cache_key = "file-access/{" + digest.hexdigest() + "}/image-link"
+        cached = self._read(cache_key)
+        if cached is not None:
+            return cached
+        grant = self.upload.sign_get(reference, self.ttl_seconds)
+        expiry = grant[1] - int(time.time() * 1000) - 60000
+        value = json.dumps({"url": grant[0], "expires_at_ms": grant[1]}, separators=(",", ":"))
+        if self.cache is not None and expiry > 0 and len(value) <= 8192:
+            try:
+                if not self.cache.set(cache_key, value, nx=True, px=expiry):
+                    return self._read(cache_key) or grant
+            except Exception:
+                self.cache = None
+        return grant
 
 
 class _TimeoutClientEntry:
@@ -96,6 +172,8 @@ class TimeoutClientCache:
 class UploadClient(typing.Protocol):
     def provision_bucket(self) -> None: ...
 
+    def sign_get(self, key: str, ttl_seconds: int) -> typing.Tuple[str, int]: ...
+
     def get_object(
         self,
         url: str,
@@ -146,6 +224,13 @@ class UploadClient(typing.Protocol):
 
 
 class Upload:
+    def sign_get(self, reference: str, ttl_seconds: int) -> typing.Tuple[str, int]:
+        """Sign an owned storage reference after the caller's authorization checks."""
+        key = self.storage_key(reference)
+        if not key or not 1 <= ttl_seconds <= 604800:
+            raise ValueError("invalid native GET reference or lifetime")
+        return self.client.sign_get(key, ttl_seconds)
+
     def storage_key(self, reference: str) -> typing.Optional[str]:
         """Resolve an unsigned reference in this store without changing its key."""
         if is_file_grant(reference) or any(char.isspace() for char in reference) or "\\" in reference:
@@ -189,6 +274,7 @@ class Upload:
         self.client: UploadClient
         self.settings = settings
         self.logger = logger
+        self.link_cache_client: typing.Any = None
 
         self.logger.info_msg(f"upload type [{self.settings.upload.type}] [{self.settings.upload.bucket}]")
 

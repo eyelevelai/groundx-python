@@ -2,6 +2,7 @@ import contextlib
 import os
 import time
 import typing
+from datetime import timedelta
 from urllib.parse import urlsplit
 
 from ..settings.settings import ContainerSettings
@@ -9,6 +10,7 @@ from .http import read_response_body_with_deadline, wall_clock_operation_deadlin
 from .logger import Logger
 from .upload import (
     TimeoutClientCache,
+    _signed_get_result,
     freeze_object_tags,
     resolve_transport_total_timeout,
     validate_transport_timeouts,
@@ -26,10 +28,13 @@ class MinIOClient:
     ) -> None:
         self.settings = settings
         self.client = None
+        self.signing_client = None
         self._timeout_clients = TimeoutClientCache(self._close_client)
         self.logger = logger
         if self.settings.upload.type == self.upload_type:
             self.client = self._create_client()
+            endpoint = self.settings.upload.signing_endpoint
+            self.signing_client = self._create_client(signing_endpoint=endpoint) if endpoint else self.client
 
     def provision_bucket(self) -> None:
         """Create a missing bucket without changing existing bucket policies."""
@@ -63,6 +68,13 @@ class MinIOClient:
             self.logger.warning_msg(str(e))
             self.logger.warning_msg(f"error creating bucket [{self.settings.upload.bucket}]")
 
+    def sign_get(self, key: str, ttl_seconds: int) -> typing.Tuple[str, int]:
+        if self.signing_client is None:
+            raise ValueError("native GET signing is unavailable")
+        return _signed_get_result(self.signing_client.presigned_get_object(
+            self.settings.upload.bucket, key, expires=timedelta(seconds=ttl_seconds),
+        ))
+
     def _region(self) -> typing.Optional[str]:
         return self.settings.upload.get_region()
 
@@ -75,6 +87,7 @@ class MinIOClient:
         connect_timeout_seconds: typing.Optional[float] = None,
         read_timeout_seconds: typing.Optional[float] = None,
         total_timeout_seconds: typing.Optional[float] = None,
+        signing_endpoint: typing.Optional[str] = None,
     ) -> typing.Any:
         import urllib3
         from minio import Minio
@@ -105,8 +118,9 @@ class MinIOClient:
         }
         endpoint = self.settings.upload.base_domain
         secure = self.settings.upload.ssl
-        if self.settings.upload.storage_endpoint is not None:
-            parsed = urlsplit(self.settings.upload.storage_endpoint)
+        configured_endpoint = signing_endpoint or self.settings.upload.storage_endpoint
+        if configured_endpoint is not None:
+            parsed = urlsplit(configured_endpoint)
             endpoint = parsed.netloc
             secure = parsed.scheme == "https"
         if secure:
