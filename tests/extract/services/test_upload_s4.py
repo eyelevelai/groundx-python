@@ -2,7 +2,7 @@ import os
 import time
 import typing
 import urllib.parse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from unittest.mock import Mock, patch
 
@@ -138,6 +138,18 @@ def test_native_get_signing_preserves_store_key_and_policy_lifetime(upload_type:
     else:
         assert expires_at_ms == int(query["Expires"][0]) * 1000
     assert (before + 7200) * 1000 <= expires_at_ms <= (int(time.time()) + 7200) * 1000
+
+    if upload_type == "s3":
+        expiry = datetime.now(timezone.utc) + timedelta(seconds=120)
+        native = typing.cast(S3Client, upload.client).signing_client
+        native._request_signer._credentials._expiry_time = expiry
+        link, expires_at_ms = upload.sign_get("https://files.test/layout/raw/dev/task/doc/1.jpg", 7200)
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(link).query)
+        if "X-Amz-Expires" in query:
+            assert 0 < int(query["X-Amz-Expires"][0]) <= 118
+        else:
+            assert int(query["Expires"][0]) <= int(expiry.timestamp()) - 2
+        assert before * 1000 < expires_at_ms <= int(expiry.timestamp() - 2) * 1000
 
 
 @pytest.mark.parametrize("upload_type", ["s3", "minio", "s4"])
