@@ -142,6 +142,7 @@ def test_native_get_signing_preserves_store_key_and_policy_lifetime(upload_type:
     if upload_type == "s3":
         expiry = datetime.now(timezone.utc) + timedelta(seconds=120)
         native = typing.cast(S3Client, upload.client).signing_client
+        assert native is not None
         native._request_signer._credentials._expiry_time = expiry
         link, expires_at_ms = upload.sign_get("https://files.test/layout/raw/dev/task/doc/1.jpg", 7200)
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(link).query)
