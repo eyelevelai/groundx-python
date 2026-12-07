@@ -70,7 +70,8 @@ class FileLinkCache:
         if not key:
             raise ValueError("native GET reference is not in this store")
         region = "us-east-1" if settings.type == "s4" else settings.get_region() or "us-east-1"
-        endpoint = (settings.signing_endpoint or settings.storage_endpoint or "").rstrip("/")
+        endpoint = settings.signing_endpoint or (settings.storage_endpoint if settings.type != "s3" else None) or ""
+        endpoint = endpoint.rstrip("/")
         if not endpoint and settings.type != "s3":
             endpoint = ("https://" if settings.ssl else "http://") + settings.base_domain
         if settings.type == "s3" and endpoint in ("https://s3.amazonaws.com", f"https://s3.{region}.amazonaws.com"):

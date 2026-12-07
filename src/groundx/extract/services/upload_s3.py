@@ -25,7 +25,7 @@ class S3Client:
         self.logger = logger
         if self.settings.upload.type == "s3":
             self.client = self._create_client()
-            endpoint = self.settings.upload.signing_endpoint or self.settings.upload.storage_endpoint
+            endpoint = self.settings.upload.signing_endpoint
             self.signing_client = self._create_client(signing_endpoint=endpoint) if endpoint else self.client
 
     def _create_client(

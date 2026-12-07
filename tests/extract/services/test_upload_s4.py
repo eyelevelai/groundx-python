@@ -152,6 +152,12 @@ def test_native_get_signing_preserves_store_key_and_policy_lifetime(upload_type:
             assert int(query["Expires"][0]) <= int(expiry.timestamp()) - 2
         assert before * 1000 < expires_at_ms <= int(expiry.timestamp() - 2) * 1000
 
+        upload.settings.upload.signing_endpoint = None
+        upload.settings.upload.storage_endpoint = "https://store.internal.test"
+        upload.client = S3Client(upload.settings, upload.logger)
+        link, _ = upload.sign_get("https://files.test/layout/raw/dev/task/doc/1.jpg", 7200)
+        assert urllib.parse.urlsplit(link).netloc.endswith(".amazonaws.com")
+
 
 @pytest.mark.parametrize("upload_type", ["s3", "minio", "s4"])
 @pytest.mark.parametrize("key", ["/literal%252F+name.jpg", "file/s3://source.test/a.jpg", "eyelevel/original.jpg"])

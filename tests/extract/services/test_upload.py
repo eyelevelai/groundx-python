@@ -124,6 +124,7 @@ def test_file_links_reuse_valid_urls_and_fall_back_to_signing(cached: str) -> No
     upload = Upload.__new__(Upload)
     upload.settings = typing.cast(typing.Any, SimpleNamespace(upload=ContainerUploadSettings(
         base_domain="native.test", bucket="files", type="s3", region="us-east-1", url="https://files.test",
+        storage_endpoint="https://store.internal.test",
     )))
     signed: list[str] = []
 
