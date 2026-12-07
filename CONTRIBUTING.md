@@ -256,6 +256,29 @@ storage and image tests using actual producer URL shapes; include both flag
 values and public/protected files. Preserve image quality, provider request
 limits and the provider's supported delivery method.
 
+`Upload.sign_get(reference, ttl_seconds)` uses the existing S3, MinIO or S4
+adapter and returns the native URL and expiration in milliseconds. Callers retain
+task/document authorization. `FileLinkCache` in `services/upload.py` reuses these
+URLs through a caller-supplied main Redis client, not metrics Status. Cache errors
+retain ordinary signing; source references and storage permissions are unchanged.
+
+`signing_endpoint` selects the native address reachable by the model service;
+it is separate from `storage_endpoint`. Without it, S3 retains its existing AWS
+route. Extraction Agents requires an explicit HTTPS signing endpoint and local
+credentials for MinIO/S4 model links, otherwise retaining its existing fallback.
+Keep the configured lifetime and earlier credential expiry; there is no separate
+one-hour image limit. Reuse URLs only within their original expiration and the
+same store/document/task/key/policy. Do not add per-image clients or remote
+credential lookups. Publish a compatible SDK before building consuming workers.
+
+The Go/Python Redis check runs locally with Go and Redis installed:
+
+```bash
+GROUNDX_IMAGE_LINK_LOCAL_TESTS=1 CASHBOT_GO_ROOT=/path/to/cashbot-go pytest tests/extract/services/test_upload.py -k interoperate_with_go
+```
+
+Default pytest skips this functional check.
+
 The optional `require_authentication` argument comes from Fern. True requires an
 API key from the owning account; false does not. Both links expire. Leaving out
 the argument keeps existing storage-signed sharing. Edit the Fern source and

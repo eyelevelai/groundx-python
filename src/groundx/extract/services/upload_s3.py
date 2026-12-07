@@ -1,12 +1,14 @@
 import contextlib
 import time
 import typing
+from datetime import datetime, timezone
 
 from ..settings.settings import ContainerSettings
 from .http import read_response_body_with_deadline, wall_clock_operation_deadline
 from .logger import Logger
 from .upload import (
     TimeoutClientCache,
+    _signed_get_result,
     freeze_object_tags,
     resolve_transport_total_timeout,
     validate_transport_timeouts,
@@ -18,10 +20,13 @@ class S3Client:
     def __init__(self, settings: ContainerSettings, logger: Logger) -> None:
         self.settings = settings
         self.client = None
+        self.signing_client = None
         self._timeout_clients = TimeoutClientCache(self._close_client)
         self.logger = logger
         if self.settings.upload.type == "s3":
             self.client = self._create_client()
+            endpoint = self.settings.upload.signing_endpoint
+            self.signing_client = self._create_client(signing_endpoint=endpoint) if endpoint else self.client
 
     def _create_client(
         self,
@@ -29,6 +34,7 @@ class S3Client:
         connect_timeout_seconds: typing.Optional[float] = None,
         read_timeout_seconds: typing.Optional[float] = None,
         total_timeout_seconds: typing.Optional[float] = None,
+        signing_endpoint: typing.Optional[str] = None,
     ) -> typing.Any:
         import boto3
         import certifi
@@ -64,7 +70,27 @@ class S3Client:
             config=Config(**config),
             region_name=self.settings.upload.get_region(),
             verify=certifi.where(),
+            endpoint_url=signing_endpoint,
         )
+
+    def sign_get(self, key: str, ttl_seconds: int) -> typing.Tuple[str, int]:
+        client = self.signing_client
+        if client is None:
+            raise ValueError("native GET signing is unavailable")
+        credentials = getattr(getattr(client, "_request_signer", None), "_credentials", None)
+        expiry = getattr(credentials, "_expiry_time", None)
+        if isinstance(expiry, datetime):
+            now = datetime.now(timezone.utc).replace(microsecond=0)
+            remaining = int((expiry - now).total_seconds()) - 2
+            if remaining > 0:
+                ttl_seconds = min(ttl_seconds, remaining)
+        url, expires_at_ms = _signed_get_result(client.generate_presigned_url(
+            "get_object", Params={"Bucket": self.settings.upload.bucket, "Key": key}, ExpiresIn=ttl_seconds,
+        ))
+        expiry = getattr(credentials, "_expiry_time", None)
+        if isinstance(expiry, datetime):
+            expires_at_ms = min(expires_at_ms, int(expiry.timestamp() - 2) * 1000)
+        return url, expires_at_ms
 
     def _client_for_timeouts(
         self,

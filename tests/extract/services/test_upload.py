@@ -1,11 +1,148 @@
 import math
+import os
+import time
 import typing
 from types import SimpleNamespace
 
 import pytest
 
+import groundx.extract.services.upload as upload_module
 from groundx.extract.services.upload import TimeoutClientCache, Upload, validate_upload_timeouts
 from groundx.extract.settings.settings import ContainerUploadSettings
+
+
+@pytest.mark.skipif(os.environ.get("GROUNDX_IMAGE_LINK_LOCAL_TESTS") != "1", reason="local Go/Redis verification")
+def test_file_links_interoperate_with_go_on_real_redis(tmp_path: typing.Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    import socket
+    import subprocess
+
+    import redis
+
+    go_root = os.environ["CASHBOT_GO_ROOT"]
+    source = tmp_path / "main.go"
+    source.write_text('''package main
+import("context";"fmt";"net/http";"os";"time"
+"github.com/eyelevelai/cashbot-go/pkg/config"
+"github.com/eyelevelai/cashbot-go/pkg/fileaccess"
+fa "github.com/eyelevelai/cashbot-go/pkg/model/fileaccess"
+"github.com/eyelevelai/cashbot-go/pkg/model/shared"
+"github.com/eyelevelai/cashbot-go/pkg/session")
+type signer struct{mode string}
+func(s signer)Sign(context.Context,string,string,time.Duration,http.Header,bool)(shared.FileGrant,error){
+ if s.mode=="hit"{return shared.FileGrant{},fmt.Errorf("unexpected signing")}
+ if s.mode=="wait"{fmt.Fprintln(os.Stderr,"signing");time.Sleep(250*time.Millisecond)}
+ return shared.FileGrant{URL:"https://native.test/files/page.jpg?X-Amz-Signature=go",ExpiresAt:time.Now().Add(300*time.Second)},nil
+}
+func main(){
+ c,e:=session.NewClient(config.Redis{Addr:os.Args[1],NotCluster:true},"image-link-test");if e!=nil{panic(e)};defer c.Close()
+ ctx:=fileaccess.WithImageLinkCache(context.Background(),c,"doc","task")
+ g,e:=fileaccess.SignImage(ctx,signer{os.Args[2]},config.Upload{Service:"s3",Bucket:"files",Region:"us-east-1"},"layout/raw/dev/task/doc/1.jpg",fa.Effective{Mode:fa.Public,URLTTLSeconds:300})
+ if e!=nil{panic(e)};fmt.Println(g.URL)
+}''')
+    binary = tmp_path / "links"
+    subprocess.run(["go", "build", "-o", str(binary), str(source)], cwd=go_root, check=True, timeout=120)
+    with socket.socket() as address:
+        address.bind(("127.0.0.1", 0))
+        port = address.getsockname()[1]
+    server = subprocess.Popen(["redis-server", "--bind", "127.0.0.1", "--port", str(port), "--save", "", "--appendonly", "no", "--dir", str(tmp_path)], stdout=subprocess.DEVNULL, env={**os.environ, "LC_ALL": "C"})
+    client = typing.cast(typing.Any, redis.Redis(host="127.0.0.1", port=port, socket_connect_timeout=0.2, socket_timeout=1))
+    upload = Upload.__new__(Upload)
+    upload.settings = typing.cast(typing.Any, SimpleNamespace(upload=ContainerUploadSettings(
+        base_domain="native.test", bucket="files", type="s3", region="us-east-1", url="https://files.test",
+    )))
+    reference = "https://files.test/layout/raw/dev/task/doc/1.jpg"
+    cache_key = "file-access/{0cba857779806b0fc1a68f2a7faaba275f1be17a01a1e0b22fc8a78864855615}/image-link"
+    python_url = "https://native.test/files/page.jpg?X-Amz-Signature=python"
+    def go(mode: str) -> str:
+        return subprocess.check_output([str(binary), f"127.0.0.1:{port}", mode], cwd=go_root, text=True, timeout=10).strip()
+    def signed(_reference: str, _ttl: int) -> typing.Tuple[str, int]:
+        return python_url, int(time.time() * 1000) + 300000
+    def links() -> typing.Any:
+        return upload_module.FileLinkCache(upload, client, "doc", "task", "public", 300)
+    try:
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                client.ping()
+                break
+            except redis.ConnectionError:
+                assert time.monotonic() < deadline, "local Redis did not start"
+                time.sleep(0.02)
+        monkeypatch.setattr(upload, "sign_get", signed)
+        assert int(client.info("server")["process_id"]) == server.pid
+        assert links().sign_get(reference)[0] == python_url
+        assert go("hit") == python_url
+        client.delete(cache_key)
+        go_url = go("sign")
+        assert links().sign_get(reference)[0] == go_url
+        client.delete(cache_key)
+        def contended(_reference: str, _ttl: int) -> typing.Tuple[str, int]:
+            assert go("sign") == go_url
+            return signed(_reference, _ttl)
+        monkeypatch.setattr(upload, "sign_get", contended)
+        assert links().sign_get(reference)[0] == go_url
+        client.delete(cache_key)
+        monkeypatch.setattr(upload, "sign_get", signed)
+        with subprocess.Popen([str(binary), f"127.0.0.1:{port}", "wait"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as other:
+            assert other.stderr is not None and other.stderr.readline().strip() == "signing"
+            assert links().sign_get(reference)[0] == python_url
+            output, error = other.communicate(timeout=10)
+            assert other.returncode == 0 and output.strip() == python_url, error
+        assert 0 < typing.cast(int, client.pttl(cache_key)) <= 240000
+    finally:
+        client.close()
+        server.terminate()
+        server.wait(timeout=5)
+
+
+@pytest.mark.parametrize("cached", ["hit", "expired", "outage", "miss"])
+def test_file_links_reuse_valid_urls_and_fall_back_to_signing(cached: str) -> None:
+    import json
+
+    cached_url = "https://native.test/files/page.jpg?X-Amz-Signature=cached"
+    fresh_url = "https://native.test/files/page.jpg?X-Amz-Signature=fresh"
+    calls: list[str] = []
+    entries = {}
+    if cached in ("hit", "expired"):
+        entries["value"] = json.dumps({"url": cached_url, "expires_at_ms": 400000 if cached == "hit" else 100000})
+
+    class Cache:
+        def get(self, key: str) -> typing.Optional[str]:
+            assert key == "file-access/{0cba857779806b0fc1a68f2a7faaba275f1be17a01a1e0b22fc8a78864855615}/image-link"
+            calls.append(key)
+            if cached == "outage":
+                raise ConnectionError("unavailable")
+            return entries.get("value")
+
+        def set(self, key: str, value: str, *, nx: bool, px: int) -> bool:
+            assert nx and px == 240000
+            if "value" in entries:
+                return False
+            entries["value"] = value
+            return True
+
+    upload = Upload.__new__(Upload)
+    upload.settings = typing.cast(typing.Any, SimpleNamespace(upload=ContainerUploadSettings(
+        base_domain="native.test", bucket="files", type="s3", region="us-east-1", url="https://files.test",
+        storage_endpoint="https://store.internal.test",
+    )))
+    signed: list[str] = []
+
+    def sign(reference: str, ttl_seconds: int) -> typing.Tuple[str, int]:
+        signed.append(reference)
+        assert ttl_seconds == 300
+        return fresh_url, 400000
+
+    with pytest.MonkeyPatch.context() as patcher:
+        patcher.setattr(upload, "sign_get", sign)
+        patcher.setattr(time, "time", lambda: 100.0)
+        links = upload_module.FileLinkCache(upload, Cache(), "doc", "task", "public", 300)
+        reference = "https://files.test/layout/raw/dev/task/doc/1.jpg"
+        assert links.sign_get(reference)[0] == (cached_url if cached == "hit" else fresh_url)
+        assert links.sign_get(reference)[0] == (cached_url if cached == "hit" else fresh_url)
+    assert len(signed) == (0 if cached == "hit" else 2 if cached in ("expired", "outage") else 1)
+    if cached == "outage":
+        assert len(calls) == 1
 
 
 @pytest.mark.parametrize("reference, expected", [

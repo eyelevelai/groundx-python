@@ -154,6 +154,7 @@ class ContainerUploadSettings(BaseModel):
     public_read: bool = True
     ssl: bool = False
     storage_endpoint: typing.Optional[str] = None
+    signing_endpoint: typing.Optional[str] = None
     type: str
     url: str
     url_aliases: typing.List[str] = Field(default_factory=list)
@@ -178,7 +179,7 @@ class ContainerUploadSettings(BaseModel):
                 raise ValueError("url_aliases must contain HTTP(S) file roots without credentials, query or fragment")
         return values
 
-    @field_validator("storage_endpoint")
+    @field_validator("storage_endpoint", "signing_endpoint")
     @classmethod
     def validate_storage_endpoint(cls, value: typing.Optional[str]) -> typing.Optional[str]:
         if value is None:

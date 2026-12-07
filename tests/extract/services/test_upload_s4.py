@@ -1,6 +1,8 @@
 import os
+import time
 import typing
 import urllib.parse
+from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from unittest.mock import Mock, patch
 
@@ -106,6 +108,55 @@ def test_minio_and_s3_upload_types_keep_their_clients(upload_type: str, expected
         upload = _upload(upload_type)
 
     assert type(upload.client) is expected_client
+
+
+@pytest.mark.parametrize("upload_type", ["s3", "minio", "s4"])
+def test_native_get_signing_preserves_store_key_and_policy_lifetime(upload_type: str) -> None:
+    upload = Upload(
+        ContainerSettings(
+            broker="", service="signing", workers=1,
+            upload=ContainerUploadSettings(
+                base_domain="internal.test", bucket="files", type=upload_type,
+                url="https://files.test", region="us-west-2", ssl=True,
+                signing_endpoint="https://native.test", key="example", secret="example-secret",
+            ),
+        ),
+        Logger("signing", "debug"),
+    )
+    before = int(time.time())
+    link, expires_at_ms = upload.sign_get("https://files.test/layout/raw/dev/task/doc/1.jpg", 7200)
+    parsed = urllib.parse.urlsplit(link)
+    query = urllib.parse.parse_qs(parsed.query)
+    assert parsed.scheme == "https" and parsed.netloc == "native.test"
+    assert parsed.path == "/files/layout/raw/dev/task/doc/1.jpg"
+    if "X-Amz-Date" in query:
+        issued = datetime.strptime(query["X-Amz-Date"][0], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+        assert query["X-Amz-Expires"] == ["7200"]
+        assert expires_at_ms == (int(issued.timestamp()) + 7200) * 1000
+        expected_region = "us-east-1" if upload_type == "s4" else "us-west-2"
+        assert f"/{expected_region}/s3/" in query["X-Amz-Credential"][0]
+    else:
+        assert expires_at_ms == int(query["Expires"][0]) * 1000
+    assert (before + 7200) * 1000 <= expires_at_ms <= (int(time.time()) + 7200) * 1000
+
+    if upload_type == "s3":
+        expiry = datetime.now(timezone.utc) + timedelta(seconds=120)
+        native = typing.cast(S3Client, upload.client).signing_client
+        assert native is not None
+        native._request_signer._credentials._expiry_time = expiry
+        link, expires_at_ms = upload.sign_get("https://files.test/layout/raw/dev/task/doc/1.jpg", 7200)
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(link).query)
+        if "X-Amz-Expires" in query:
+            assert 0 < int(query["X-Amz-Expires"][0]) <= 118
+        else:
+            assert int(query["Expires"][0]) <= int(expiry.timestamp()) - 2
+        assert before * 1000 < expires_at_ms <= int(expiry.timestamp() - 2) * 1000
+
+        upload.settings.upload.signing_endpoint = None
+        upload.settings.upload.storage_endpoint = "https://store.internal.test"
+        upload.client = S3Client(upload.settings, upload.logger)
+        link, _ = upload.sign_get("https://files.test/layout/raw/dev/task/doc/1.jpg", 7200)
+        assert urllib.parse.urlsplit(link).netloc.endswith(".amazonaws.com")
 
 
 @pytest.mark.parametrize("upload_type", ["s3", "minio", "s4"])
