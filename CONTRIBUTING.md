@@ -262,6 +262,15 @@ task/document authorization. `FileLinkCache` in `services/upload.py` reuses thes
 URLs through a caller-supplied main Redis client, not metrics Status. Cache errors
 retain ordinary signing; source references and storage permissions are unchanged.
 
+`signing_endpoint` selects the native address reachable by the model service;
+it is separate from `storage_endpoint`. Without it, S3 retains its existing AWS
+route. Extraction Agents requires an explicit HTTPS signing endpoint and local
+credentials for MinIO/S4 model links, otherwise retaining its existing fallback.
+Keep the configured lifetime and earlier credential expiry; there is no separate
+one-hour image limit. Reuse URLs only within their original expiration and the
+same store/document/task/key/policy. Do not add per-image clients or remote
+credential lookups. Publish a compatible SDK before building consuming workers.
+
 The Go/Python Redis check runs locally with Go and Redis installed:
 
 ```bash
