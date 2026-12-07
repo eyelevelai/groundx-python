@@ -10,7 +10,7 @@ from .llm_usage_stage_status import LlmUsageStageStatus
 class LlmUsageStage(UniversalBaseModel):
     status: LlmUsageStageStatus = pydantic.Field()
     """
-    measured means GroundX recorded this stage's usage for the latest run; with no models it means zero calls. Cache counts are an exception: a model that does not report them reads 0 (see cacheReadTokens). unavailable means GroundX could not measure the stage and is not zero.
+    measured: usage was recorded for the latest run; no models means no calls were made. unavailable: usage could not be recorded, so it is unknown, not zero.
     """
 
     if IS_PYDANTIC_V2:

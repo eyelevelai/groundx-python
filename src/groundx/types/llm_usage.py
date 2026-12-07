@@ -10,13 +10,13 @@ from .llm_usage_stages import LlmUsageStages
 
 class LlmUsage(UniversalBaseModel):
     """
-    LLM usage for the latest run of this document. Returned by document detail only. Totals are incomplete, latest-run usage and can be lower than real spend. A stage that is measured with no models means GroundX proved zero calls were made. A stage is unavailable when GroundX could not measure it, including until that stage's usage writer ships; unavailable is never zero.
+    LLM usage for the document's latest run. Can be lower than actual spend. Returned by document detail only.
     """
 
     stages: LlmUsageStages
     models: typing.List[LlmUsageModel] = pydantic.Field()
     """
-    Usage summed per model and key source over the measured stages only. Empty when no measured stage made a call.
+    Usage per model and key source, from measured stages only.
     """
 
     if IS_PYDANTIC_V2:

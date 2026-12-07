@@ -20,7 +20,7 @@ class LlmUsageModel(UniversalBaseModel):
         FieldMetadata(alias="keySource"),
         pydantic.Field(
             alias="keySource",
-            description="Whose API key paid for the calls. platform is the deployment's own key (GroundX on SaaS, the operator on-prem); workflow is a key the customer supplied in their workflow.",
+            description="platform: GroundX's API key (on-prem, the operator's). workflow: an API key set in the customer's workflow.",
         ),
     ]
     calls: int = pydantic.Field()
@@ -31,9 +31,7 @@ class LlmUsageModel(UniversalBaseModel):
     input_tokens: typing_extensions.Annotated[
         int,
         FieldMetadata(alias="inputTokens"),
-        pydantic.Field(
-            alias="inputTokens", description="Input tokens, including the cache read and cache write tokens."
-        ),
+        pydantic.Field(alias="inputTokens", description="Input tokens, including cache reads and writes."),
     ]
     output_tokens: typing_extensions.Annotated[
         int, FieldMetadata(alias="outputTokens"), pydantic.Field(alias="outputTokens", description="Output tokens.")
@@ -43,7 +41,7 @@ class LlmUsageModel(UniversalBaseModel):
         FieldMetadata(alias="cacheReadTokens"),
         pydantic.Field(
             alias="cacheReadTokens",
-            description="Input tokens read from the provider cache. A subset of inputTokens. Reads 0 when the model does not report cache counts, which includes self-hosted models, so 0 does not prove there were no cache hits.",
+            description="Input tokens read from the provider's cache. Part of inputTokens. 0 if the model does not report it.",
         ),
     ]
     cache_write_tokens: typing_extensions.Annotated[
@@ -51,7 +49,7 @@ class LlmUsageModel(UniversalBaseModel):
         FieldMetadata(alias="cacheWriteTokens"),
         pydantic.Field(
             alias="cacheWriteTokens",
-            description="Input tokens written to the provider cache. A subset of inputTokens. Reads 0 when the model does not report cache writes, so 0 does not prove nothing was written.",
+            description="Input tokens written to the provider's cache. Part of inputTokens. 0 if the model does not report it.",
         ),
     ]
 
