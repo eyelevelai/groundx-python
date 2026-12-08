@@ -184,6 +184,7 @@ _CUSTOM_WORKFLOW_RESERVED_NAMES = {
     "sect-summary",
 }
 _CUSTOM_WORKFLOW_AUTHORING_KEYS = {
+    "steps",
     "template",
     "custom_steps",
     _CUSTOM_WORKFLOW_AGENT_CHAIN_KEY,
@@ -1060,12 +1061,12 @@ def _validate_agent_chain(
     serial_start_index = 1
     covered_groups: typing.Set[str] = set()
     for stage_index, raw_stage in enumerate(raw_chain):
-        if isinstance(raw_stage, str):
-            _validate_agent_chain_task(
+        if isinstance(raw_stage, str) or isinstance(raw_stage, dict) and "task" in raw_stage:
+            stage_task = _validate_agent_chain_task(
                 raw_stage,
                 f"{_CUSTOM_WORKFLOW_KEY}.agent_chain[{stage_index}]",
             )
-            if raw_stage in _CUSTOM_WORKFLOW_AGENT_CHAIN_SAVE_TASKS:
+            if stage_task in _CUSTOM_WORKFLOW_AGENT_CHAIN_SAVE_TASKS:
                 has_save = True
             continue
 
@@ -1195,6 +1196,8 @@ def _validate_agent_chain_group_coverage(
     stage_index = serial_start_index
     while stage_index < len(raw_chain):
         raw_stage = raw_chain[stage_index]
+        if isinstance(raw_stage, dict):
+            raw_stage = raw_stage.get("task")
         if isinstance(raw_stage, str) and raw_stage in _CUSTOM_WORKFLOW_AGENT_CHAIN_AGENT_TASKS:
             suffix = _agent_chain_task_suffix(raw_stage)
             covered_groups.update(
@@ -1214,6 +1217,12 @@ def _validate_agent_chain_group_coverage(
 
 
 def _validate_agent_chain_task(task: typing.Any, path: str) -> str:
+    if isinstance(task, dict):
+        if task.keys() - {"task", "inputs", "when"}:
+            raise ValueError(f"{path} contains unknown task options")
+        task = task.get("task")
+        if isinstance(task, str) and task in _CUSTOM_WORKFLOW_AGENT_CHAIN_SAVE_TASKS:
+            raise ValueError(f"{path} save task must be a task string")
     if not isinstance(task, str) or not task:
         raise ValueError(f"{path} task must be a non-empty string")
     if task not in _CUSTOM_WORKFLOW_AGENT_CHAIN_SUPPORTED_TASKS:
@@ -1323,6 +1332,9 @@ def _normalize_custom_workflow_steps(
             "level": level,
             "kind": kind,
         }
+        for option in ("inputs", "when"):
+            if option in step:
+                normalized_step[option] = copy.deepcopy(step[option])
         config = _normalize_custom_step_config(step.get("config"), f"{path}.config")
         if config is not None:
             normalized_step["config"] = config
@@ -1444,6 +1456,20 @@ def _custom_relationship_identity(relationship: typing.Dict[str, typing.Any]) ->
     )
 
 
+def _has_step_rules(metadata: typing.Mapping[str, typing.Any]) -> bool:
+    custom = metadata.get("custom_steps", ())
+    fixed = [config for step in (metadata.get("steps") or {}).values() if isinstance(step, dict)
+             for config in step.values() if isinstance(config, dict)]
+    if any(step.get("when") or step.get("inputs") for step in [*custom, *fixed]):
+        return True
+    for stage in metadata.get("agent_chain", ()):
+        if isinstance(stage, dict) and ("task" in stage or any(
+            isinstance(task, dict) for branch in stage.get("parallel", ()) for task in branch["chain"]
+        )):
+            return True
+    return False
+
+
 def _custom_workflow_schema_hash(
     metadata: typing.Dict[str, typing.Any],
     final_group_metadata: typing.Optional[
@@ -1543,6 +1569,15 @@ def _custom_workflow_schema_hash(
     if exact_identity_attrs:
         payload["exact_identity_attrs"] = exact_identity_attrs
 
+    if _has_step_rules(metadata):
+        payload["step_dependencies"] = {
+            "custom_steps": [
+                {key: step[key] for key in ("name", "inputs", "when") if key in step}
+                for step in metadata.get("custom_steps", ())
+            ],
+            "steps": metadata.get("steps", {}),
+            "agent_chain": metadata.get("agent_chain", []),
+        }
     encoded = json.dumps(payload, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
 
@@ -1864,7 +1899,7 @@ def _normalize_persisted_custom_workflow_metadata(
     authored_group_roles: typing.Mapping[str, str],
 ) -> typing.Dict[str, typing.Any]:
     version = workflow.get("metadata_version")
-    if version != _CUSTOM_WORKFLOW_METADATA_VERSION:
+    if version not in (1, 2):
         raise ValueError("unsupported custom workflow metadata_version")
 
     template = _normalize_workflow_template(workflow.get("template"))
@@ -1889,13 +1924,15 @@ def _normalize_persisted_custom_workflow_metadata(
         raise ValueError("caller field_counts do not match route metadata")
 
     metadata: typing.Dict[str, typing.Any] = {
-        "metadata_version": _CUSTOM_WORKFLOW_METADATA_VERSION,
+        "metadata_version": version,
         "custom_steps": custom_steps,
         "output_routes": routes,
         "leaf_fields": leaves,
     }
     if relationships:
         metadata["output_relationships"] = relationships
+    if "steps" in workflow:
+        metadata["steps"] = _copy_mapping(_ensure_mapping(workflow["steps"], "workflow.steps"))
     if workflow.get("section_strategy") is not None:
         metadata["section_strategy"] = workflow["section_strategy"]
     if template:
@@ -1913,16 +1950,10 @@ def _normalize_persisted_custom_workflow_metadata(
     if agent_chain is not None:
         metadata[_CUSTOM_WORKFLOW_AGENT_CHAIN_KEY] = agent_chain
 
-    # Readers never verify writer hashes: the stored schema_hash was computed by
-    # the WRITER's canonicalization over the WRITER's structures; recomputing here
-    # over re-normalized structures is guaranteed to diverge across dialects
-    # (proven live 2026-07-08: harness-dialect stores hard-failed every load).
-    # Integrity at read time is the structural validation above; the hash carried
-    # forward is this reader's canonical recompute, for downstream use only.
-    metadata["schema_hash"] = _custom_workflow_schema_hash(
-        metadata,
-        final_group_metadata,
-    )
+    if version == 2 and workflow.get("schema_hash"):
+        metadata["schema_hash"] = workflow["schema_hash"]
+    else:
+        metadata["schema_hash"] = _custom_workflow_schema_hash(metadata, final_group_metadata)
 
     return metadata
 
@@ -2186,6 +2217,8 @@ def _build_authored_custom_workflow_metadata(
     }
     if relationships:
         metadata["output_relationships"] = relationships
+    if "steps" in workflow:
+        metadata["steps"] = _copy_mapping(_ensure_mapping(workflow["steps"], "workflow.steps"))
     if workflow.get("section_strategy") is not None:
         metadata["section_strategy"] = workflow["section_strategy"]
     if template:
@@ -2202,6 +2235,8 @@ def _build_authored_custom_workflow_metadata(
     )
     if agent_chain is not None:
         metadata[_CUSTOM_WORKFLOW_AGENT_CHAIN_KEY] = agent_chain
+    if _has_step_rules(metadata):
+        metadata["metadata_version"] = 2
     metadata["schema_hash"] = _custom_workflow_schema_hash(
         metadata,
         final_group_metadata,
@@ -2423,6 +2458,18 @@ def _prepare_extraction_yaml(
         if workflow_metadata:
             final_workflow_metadata[group_name] = workflow_metadata
 
+    raw_pseudo_groups: typing.Dict[str, typing.Any] = {}
+    if "_pseudo_groups" in data:
+        raw_pseudo_groups = _ensure_mapping(data["_pseudo_groups"], "_pseudo_groups")
+        authored_group_roles.update(
+            {
+                group_name: raw_group["role"]
+                for group_name, raw_group in raw_pseudo_groups.items()
+                if isinstance(raw_group, dict)
+                and isinstance(raw_group.get("role"), str)
+            }
+        )
+
     custom_workflow_metadata: typing.Optional[typing.Dict[str, typing.Any]] = None
     custom_workflow_authoring_input: typing.Optional[typing.Dict[str, typing.Any]] = None
     if custom_workflow_kind_and_input:
@@ -2436,18 +2483,6 @@ def _prepare_extraction_yaml(
             )
         else:
             custom_workflow_authoring_input = custom_workflow_input
-
-    raw_pseudo_groups: typing.Dict[str, typing.Any] = {}
-    if "_pseudo_groups" in data:
-        raw_pseudo_groups = _ensure_mapping(data["_pseudo_groups"], "_pseudo_groups")
-        authored_group_roles.update(
-            {
-                group_name: raw_group["role"]
-                for group_name, raw_group in raw_pseudo_groups.items()
-                if isinstance(raw_group, dict)
-                and isinstance(raw_group.get("role"), str)
-            }
-        )
 
     pseudo_groups: typing.Dict[str, typing.Dict[str, typing.Any]] = {}
     workflow_group_metadata: typing.Dict[str, typing.Dict[str, typing.Any]] = {}

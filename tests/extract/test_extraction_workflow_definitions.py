@@ -638,13 +638,25 @@ def test_prepare_adp_persisted_source_preserves_runtime_metadata() -> None:
 
 
 def test_create_and_update_forward_raw_yaml_and_request_options() -> None:
+    source = copy.deepcopy(ADP_WORKFLOW_SOURCE)
+    rule = {"source": "classifier", "field": "review", "equals": False}
+    source["workflow"]["custom_steps"].insert(0, {
+        "name": "classifier", "level": "document", "kind": "keys",
+        "config": {"all": {"prompt": {"request": "Classify the document as JSON."}}},
+    })
+    source["workflow"]["custom_steps"][1]["when"] = rule
+    source["workflow"]["agent_chain"] = [{"parallel": [{
+        "group": "adp_f1_employer_and_plan_information",
+        "chain": [{"task": "qa_statement", "when": rule}, "save_statement"],
+    }]}]
+    raw_yaml = yaml.safe_dump(source, sort_keys=False)
     workflows = RecordingWorkflows()
     client = _client(workflows)
     request_options: RequestOptions = {"timeout_in_seconds": 1}
 
     assert (
         client.create_extraction_workflow(
-            yaml_text=CUSTOM_WORKFLOW_YAML,
+            yaml_text=raw_yaml,
             name="statement extraction",
             request_options=request_options,
         )
@@ -653,7 +665,7 @@ def test_create_and_update_forward_raw_yaml_and_request_options() -> None:
     assert (
         client.update_extraction_workflow(
             "workflow-1",
-            yaml_text=CUSTOM_WORKFLOW_YAML,
+            yaml_text=raw_yaml,
             name="statement extraction",
             request_options=request_options,
         )
@@ -667,8 +679,8 @@ def test_create_and_update_forward_raw_yaml_and_request_options() -> None:
     assert create_kwargs["request_options"] is request_options
     assert update_kwargs["name"] == "statement extraction"
     assert update_kwargs["request_options"] is request_options
-    assert create_kwargs["yaml"] == CUSTOM_WORKFLOW_YAML
-    assert update_kwargs["yaml"] == CUSTOM_WORKFLOW_YAML
+    assert create_kwargs["yaml"] == raw_yaml
+    assert update_kwargs["yaml"] == raw_yaml
     assert set(create_kwargs) == {"name", "yaml", "request_options"}
     assert set(update_kwargs) == {"name", "yaml", "request_options"}
 
@@ -754,3 +766,26 @@ def test_workflow_extract_definition_loading_does_not_warn() -> None:
         )
 
     assert definition.extract == EXECUTION_ONLY_EXTRACT
+
+
+def test_persisted_workflow_result_rules_survive_compatibility_readback() -> None:
+    source = copy.deepcopy(ADP_WORKFLOW_SOURCE)
+    workflow = source["workflow"]
+    ref = {"source": "doc-summary"}
+    workflow["steps"] = {"doc-summary": {"all": {"includes": {"text": True}}}}
+    workflow["custom_steps"][0]["inputs"] = [ref]
+    workflow["agent_chain"] = [{"parallel": [{
+        "group": "adp_f1_employer_and_plan_information",
+        "chain": [{"task": "qa_statement", "inputs": [ref]}, "save_statement"],
+    }]}]
+    persisted = prepare_extraction_yaml(source).persisted_workflow_extract
+    assert persisted["workflow"]["metadata_version"] == 2
+    persisted["workflow"]["schema_hash"] = "server-computed-hash"
+    reconstructed = prepare_extraction_yaml(persisted).persisted_workflow_extract["workflow"]
+    assert reconstructed["custom_steps"][0]["inputs"] == [ref]
+    assert reconstructed["agent_chain"] == workflow["agent_chain"]
+    assert reconstructed["schema_hash"] == "server-computed-hash"
+    definition = _client(RecordingWorkflows()).load_extraction_definition_from_yaml(
+        mapping=persisted, mapping_kind="workflow_extract",
+    )
+    assert definition.steps == workflow["steps"]
