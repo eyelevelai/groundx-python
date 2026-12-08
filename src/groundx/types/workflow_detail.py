@@ -22,14 +22,6 @@ class WorkflowDetail(UniversalBaseModel):
     Workflow information
     """
 
-    metadata_version: typing_extensions.Annotated[
-        typing.Optional[int],
-        FieldMetadata(alias="metadataVersion"),
-        pydantic.Field(
-            alias="metadataVersion",
-            description="Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.",
-        ),
-    ] = None
     chunk_strategy: typing_extensions.Annotated[
         typing.Optional[WorkflowDetailChunkStrategy],
         FieldMetadata(alias="chunkStrategy"),

@@ -6,8 +6,6 @@ import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .workflow_engine import WorkflowEngine
 from .workflow_prompt_group import WorkflowPromptGroup
-from .workflow_result_condition import WorkflowResultCondition
-from .workflow_result_input import WorkflowResultInput
 from .workflow_step_config_field import WorkflowStepConfigField
 
 
@@ -16,12 +14,6 @@ class WorkflowStepConfig(UniversalBaseModel):
     Agent settings, including its LLM and prompts.
     """
 
-    inputs: typing.Optional[typing.List[WorkflowResultInput]] = pydantic.Field(default=None)
-    """
-    Earlier results to include as labeled prompt data in the order given.
-    """
-
-    when: typing.Optional[WorkflowResultCondition] = None
     engine: typing.Optional[WorkflowEngine] = None
     field: typing.Optional[WorkflowStepConfigField] = pydantic.Field(default=None)
     """

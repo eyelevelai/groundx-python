@@ -9,8 +9,6 @@ from ..core.serialization import FieldMetadata
 from .custom_workflow_step_config import CustomWorkflowStepConfig
 from .custom_workflow_step_kind import CustomWorkflowStepKind
 from .custom_workflow_step_level import CustomWorkflowStepLevel
-from .workflow_result_condition import WorkflowResultCondition
-from .workflow_result_input import WorkflowResultInput
 
 
 class CustomWorkflowStep(UniversalBaseModel):
@@ -18,12 +16,6 @@ class CustomWorkflowStep(UniversalBaseModel):
     Workflow-level custom extraction step definition. Fixed workflow steps remain under steps.
     """
 
-    inputs: typing.Optional[typing.List[WorkflowResultInput]] = pydantic.Field(default=None)
-    """
-    Earlier results to include as labeled prompt data in the order given.
-    """
-
-    when: typing.Optional[WorkflowResultCondition] = None
     name: str = pydantic.Field()
     """
     Canonical lower-snake custom step name. Names are globally unique and cannot collide with fixed step names or reserved workflow metadata names.
