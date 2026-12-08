@@ -11,6 +11,9 @@ from .final_output import output_parents, placed_paths
 from .utility import clean_json
 
 
+WORKFLOW_RESULT_METADATA_VERSION = 2
+
+
 @dataclasses.dataclass(frozen=True)
 class CustomOutputDiagnostic:
     code: str
@@ -165,6 +168,11 @@ def reassemble_custom_outputs_from_xray(
         )
 
     step_kinds = _custom_step_kinds(workflow)
+    conditioned_steps = {
+        step["name"] for step in workflow.get("custom_steps", ())
+        if isinstance(step, dict) and (step.get("when") or step.get("inputs"))
+    } if workflow.get("metadata_version") == WORKFLOW_RESULT_METADATA_VERSION else set()
+    skipped_routes: set[int] = set()
     routed_keys: dict[tuple[str, str], set[str]] = {}
     for raw in typing.cast(typing.Sequence[typing.Any], routes):
         if isinstance(raw, dict):
@@ -231,12 +239,22 @@ def reassemble_custom_outputs_from_xray(
             )
         )
 
-        for route_container in _route_containers(
+        containers = _route_containers(
             xray,
             route_map,
             repeated=route_repeats,
             routed_keys=routed_keys,
-        ):
+        )
+        step_name, source = route_map.get("step_name"), route_map.get("output_map")
+        skipped_count = 0
+        for route_container in containers:
+            if step_name in conditioned_steps and isinstance(source, str):
+                output = _get(route_container.value, source)
+                step_data = output.get(step_name) if isinstance(output, typing.Mapping) else None
+                outcome = step_data.get("_workflowResult") if isinstance(step_data, typing.Mapping) else None
+                if isinstance(outcome, typing.Mapping) and outcome.get("status") == "skipped":
+                    skipped_count += 1
+                    continue
             for route_value in _custom_route_values(
                 route_container.value,
                 route_map,
@@ -318,6 +336,9 @@ def reassemble_custom_outputs_from_xray(
                         repeated=route_repeats,
                     )
 
+        if containers and skipped_count == len(containers):
+            skipped_routes.add(route_index)
+
     for list_path, row_key, group, field, field_path, value in empty_fields:
         record = repeated_records.get((list_path, row_key))
         if record is not None:
@@ -341,6 +362,7 @@ def reassemble_custom_outputs_from_xray(
             typing.cast(typing.Sequence[typing.Any], routes),
             route_satisfied,
             workflow_extract,
+            skipped_routes,
         )
     )
     if isinstance(relationships, list) and relationships:
@@ -1202,6 +1224,7 @@ def _missing_required_route_diagnostics(
     routes: typing.Sequence[typing.Any],
     route_satisfied: typing.Mapping[int, bool],
     workflow_extract: typing.Optional[typing.Mapping[str, typing.Any]],
+    skipped_routes: set[int],
 ) -> typing.List[CustomOutputDiagnostic]:
     if not isinstance(workflow_extract, typing.Mapping):
         return []
@@ -1224,6 +1247,16 @@ def _missing_required_route_diagnostics(
         workflow_group = route_map.get("workflow_group")
         workflow_field = route_map.get("workflow_field")
         final_path = route_map.get("final_path")
+        if index in skipped_routes:
+            diagnostics.append(CustomOutputDiagnostic(
+                code="skipped_workflow_field",
+                severity="info",
+                message=f"all units skipped the producer of [{final_path}]",
+                workflow_group=workflow_group,
+                workflow_field=workflow_field,
+                final_path=final_path,
+            ))
+            continue
         code = (
             "missing_workflow_group"
             if isinstance(workflow_group, str) and workflow_group not in hit_workflow_groups

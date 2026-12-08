@@ -3729,3 +3729,21 @@ def test_indexed_relationship_matching_preserves_structured_keys() -> None:
         }
     ]
     assert result.final_output["children"] == []
+
+
+@pytest.mark.parametrize("last", ["skipped", "failed", "missing", "completed"])
+def test_required_conditional_route_distinguishes_skips_from_missing_outputs(last: str):
+    workflow = _scalar_candidate_workflow(required=True)
+    workflow["workflow"]["metadata_version"] = 2
+    workflow["workflow"]["custom_steps"][0]["when"] = {"source": "classify", "field": "match", "equals": True}
+    chunks = [
+        {"chunkId": str(i), "customChunkOutputs": {"scalar_step": {"_workflowResult": {"status": state}}}}
+        for i, state in enumerate(["skipped", last])
+    ]
+    if last == "missing":
+        chunks[-1]["customChunkOutputs"] = {}
+    result = reassemble_custom_outputs_from_xray({"chunks": chunks}, workflow_extract=workflow)
+    assert [(d.code, d.severity) for d in result.diagnostics] == (
+        [("skipped_workflow_field", "info")] if last == "skipped" else [("missing_workflow_group", "error")]
+    )
+    assert result.final_output == {}
