@@ -74,6 +74,7 @@ class RawWorkflowsClient:
     def create(
         self,
         *,
+        metadata_version: typing.Optional[int] = OMIT,
         chunk_strategy: typing.Optional[WorkflowRequestChunkStrategy] = OMIT,
         name: typing.Optional[str] = OMIT,
         yaml: typing.Optional[str] = OMIT,
@@ -91,6 +92,9 @@ class RawWorkflowsClient:
 
         Parameters
         ----------
+        metadata_version : typing.Optional[int]
+            Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.
+
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
         name : typing.Optional[str]
@@ -129,6 +133,7 @@ class RawWorkflowsClient:
             "v1/workflow",
             method="POST",
             json={
+                "metadataVersion": metadata_version,
                 "chunkStrategy": chunk_strategy,
                 "name": name,
                 "yaml": yaml,
@@ -173,6 +178,7 @@ class RawWorkflowsClient:
     def validate(
         self,
         *,
+        metadata_version: typing.Optional[int] = OMIT,
         chunk_strategy: typing.Optional[WorkflowRequestChunkStrategy] = OMIT,
         name: typing.Optional[str] = OMIT,
         yaml: typing.Optional[str] = OMIT,
@@ -190,6 +196,9 @@ class RawWorkflowsClient:
 
         Parameters
         ----------
+        metadata_version : typing.Optional[int]
+            Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.
+
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
         name : typing.Optional[str]
@@ -228,6 +237,7 @@ class RawWorkflowsClient:
             "v1/workflow/validate",
             method="POST",
             json={
+                "metadataVersion": metadata_version,
                 "chunkStrategy": chunk_strategy,
                 "name": name,
                 "yaml": yaml,
@@ -549,6 +559,7 @@ class RawWorkflowsClient:
         self,
         id: str,
         *,
+        metadata_version: typing.Optional[int] = OMIT,
         chunk_strategy: typing.Optional[WorkflowRequestChunkStrategy] = OMIT,
         name: typing.Optional[str] = OMIT,
         yaml: typing.Optional[str] = OMIT,
@@ -568,6 +579,9 @@ class RawWorkflowsClient:
         ----------
         id : str
             The workflowId of the workflow being updated.
+
+        metadata_version : typing.Optional[int]
+            Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.
 
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
@@ -607,6 +621,7 @@ class RawWorkflowsClient:
             f"v1/workflow/{encode_path_param(id)}",
             method="PUT",
             json={
+                "metadataVersion": metadata_version,
                 "chunkStrategy": chunk_strategy,
                 "name": name,
                 "yaml": yaml,
@@ -739,6 +754,7 @@ class AsyncRawWorkflowsClient:
     async def create(
         self,
         *,
+        metadata_version: typing.Optional[int] = OMIT,
         chunk_strategy: typing.Optional[WorkflowRequestChunkStrategy] = OMIT,
         name: typing.Optional[str] = OMIT,
         yaml: typing.Optional[str] = OMIT,
@@ -756,6 +772,9 @@ class AsyncRawWorkflowsClient:
 
         Parameters
         ----------
+        metadata_version : typing.Optional[int]
+            Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.
+
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
         name : typing.Optional[str]
@@ -794,6 +813,7 @@ class AsyncRawWorkflowsClient:
             "v1/workflow",
             method="POST",
             json={
+                "metadataVersion": metadata_version,
                 "chunkStrategy": chunk_strategy,
                 "name": name,
                 "yaml": yaml,
@@ -838,6 +858,7 @@ class AsyncRawWorkflowsClient:
     async def validate(
         self,
         *,
+        metadata_version: typing.Optional[int] = OMIT,
         chunk_strategy: typing.Optional[WorkflowRequestChunkStrategy] = OMIT,
         name: typing.Optional[str] = OMIT,
         yaml: typing.Optional[str] = OMIT,
@@ -855,6 +876,9 @@ class AsyncRawWorkflowsClient:
 
         Parameters
         ----------
+        metadata_version : typing.Optional[int]
+            Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.
+
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
         name : typing.Optional[str]
@@ -893,6 +917,7 @@ class AsyncRawWorkflowsClient:
             "v1/workflow/validate",
             method="POST",
             json={
+                "metadataVersion": metadata_version,
                 "chunkStrategy": chunk_strategy,
                 "name": name,
                 "yaml": yaml,
@@ -1216,6 +1241,7 @@ class AsyncRawWorkflowsClient:
         self,
         id: str,
         *,
+        metadata_version: typing.Optional[int] = OMIT,
         chunk_strategy: typing.Optional[WorkflowRequestChunkStrategy] = OMIT,
         name: typing.Optional[str] = OMIT,
         yaml: typing.Optional[str] = OMIT,
@@ -1235,6 +1261,9 @@ class AsyncRawWorkflowsClient:
         ----------
         id : str
             The workflowId of the workflow being updated.
+
+        metadata_version : typing.Optional[int]
+            Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.
 
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
@@ -1274,6 +1303,7 @@ class AsyncRawWorkflowsClient:
             f"v1/workflow/{encode_path_param(id)}",
             method="PUT",
             json={
+                "metadataVersion": metadata_version,
                 "chunkStrategy": chunk_strategy,
                 "name": name,
                 "yaml": yaml,

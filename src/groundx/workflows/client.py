@@ -66,6 +66,7 @@ class WorkflowsClient:
     def create(
         self,
         *,
+        metadata_version: typing.Optional[int] = OMIT,
         chunk_strategy: typing.Optional[WorkflowRequestChunkStrategy] = OMIT,
         name: typing.Optional[str] = OMIT,
         yaml: typing.Optional[str] = OMIT,
@@ -83,6 +84,9 @@ class WorkflowsClient:
 
         Parameters
         ----------
+        metadata_version : typing.Optional[int]
+            Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.
+
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
         name : typing.Optional[str]
@@ -127,6 +131,7 @@ class WorkflowsClient:
         client.workflows.create()
         """
         _response = self._raw_client.create(
+            metadata_version=metadata_version,
             chunk_strategy=chunk_strategy,
             name=name,
             yaml=yaml,
@@ -144,6 +149,7 @@ class WorkflowsClient:
     def validate(
         self,
         *,
+        metadata_version: typing.Optional[int] = OMIT,
         chunk_strategy: typing.Optional[WorkflowRequestChunkStrategy] = OMIT,
         name: typing.Optional[str] = OMIT,
         yaml: typing.Optional[str] = OMIT,
@@ -161,6 +167,9 @@ class WorkflowsClient:
 
         Parameters
         ----------
+        metadata_version : typing.Optional[int]
+            Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.
+
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
         name : typing.Optional[str]
@@ -205,6 +214,7 @@ class WorkflowsClient:
         client.workflows.validate()
         """
         _response = self._raw_client.validate(
+            metadata_version=metadata_version,
             chunk_strategy=chunk_strategy,
             name=name,
             yaml=yaml,
@@ -424,6 +434,7 @@ class WorkflowsClient:
         self,
         id: str,
         *,
+        metadata_version: typing.Optional[int] = OMIT,
         chunk_strategy: typing.Optional[WorkflowRequestChunkStrategy] = OMIT,
         name: typing.Optional[str] = OMIT,
         yaml: typing.Optional[str] = OMIT,
@@ -443,6 +454,9 @@ class WorkflowsClient:
         ----------
         id : str
             The workflowId of the workflow being updated.
+
+        metadata_version : typing.Optional[int]
+            Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.
 
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
@@ -491,6 +505,7 @@ class WorkflowsClient:
         """
         _response = self._raw_client.update(
             id,
+            metadata_version=metadata_version,
             chunk_strategy=chunk_strategy,
             name=name,
             yaml=yaml,
@@ -589,6 +604,7 @@ class AsyncWorkflowsClient:
     async def create(
         self,
         *,
+        metadata_version: typing.Optional[int] = OMIT,
         chunk_strategy: typing.Optional[WorkflowRequestChunkStrategy] = OMIT,
         name: typing.Optional[str] = OMIT,
         yaml: typing.Optional[str] = OMIT,
@@ -606,6 +622,9 @@ class AsyncWorkflowsClient:
 
         Parameters
         ----------
+        metadata_version : typing.Optional[int]
+            Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.
+
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
         name : typing.Optional[str]
@@ -658,6 +677,7 @@ class AsyncWorkflowsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.create(
+            metadata_version=metadata_version,
             chunk_strategy=chunk_strategy,
             name=name,
             yaml=yaml,
@@ -675,6 +695,7 @@ class AsyncWorkflowsClient:
     async def validate(
         self,
         *,
+        metadata_version: typing.Optional[int] = OMIT,
         chunk_strategy: typing.Optional[WorkflowRequestChunkStrategy] = OMIT,
         name: typing.Optional[str] = OMIT,
         yaml: typing.Optional[str] = OMIT,
@@ -692,6 +713,9 @@ class AsyncWorkflowsClient:
 
         Parameters
         ----------
+        metadata_version : typing.Optional[int]
+            Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.
+
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
         name : typing.Optional[str]
@@ -744,6 +768,7 @@ class AsyncWorkflowsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.validate(
+            metadata_version=metadata_version,
             chunk_strategy=chunk_strategy,
             name=name,
             yaml=yaml,
@@ -1013,6 +1038,7 @@ class AsyncWorkflowsClient:
         self,
         id: str,
         *,
+        metadata_version: typing.Optional[int] = OMIT,
         chunk_strategy: typing.Optional[WorkflowRequestChunkStrategy] = OMIT,
         name: typing.Optional[str] = OMIT,
         yaml: typing.Optional[str] = OMIT,
@@ -1032,6 +1058,9 @@ class AsyncWorkflowsClient:
         ----------
         id : str
             The workflowId of the workflow being updated.
+
+        metadata_version : typing.Optional[int]
+            Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.
 
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
@@ -1088,6 +1117,7 @@ class AsyncWorkflowsClient:
         """
         _response = await self._raw_client.update(
             id,
+            metadata_version=metadata_version,
             chunk_strategy=chunk_strategy,
             name=name,
             yaml=yaml,
