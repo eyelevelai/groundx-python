@@ -9,7 +9,7 @@ from .prompt import PreparedExtractionYaml, prepare_extraction_yaml
 
 _PERSISTED_WORKFLOW_EXTRACT_KEY = "_groundx_persisted_extract"
 _WORKFLOW_METADATA_KEY = "workflow"
-_WORKFLOW_METADATA_VERSION = 1
+_WORKFLOW_METADATA_VERSIONS = (1, 2)
 _WORKFLOW_EXTRACT_MAPPING_KIND = "workflow_extract"
 _AUTHORED_YAML_MAPPING_KIND = "authored_yaml"
 _AUTHORING_ONLY_WORKFLOW_KEYS = {"workflow_step", "workflow_output_key"}
@@ -186,7 +186,7 @@ def load_extraction_definition_from_workflow_response(
             _get_workflow_value(workflow, "section_strategy"),
             _section_strategy_from_extract(extract_mapping),
         ),
-        steps=_plain_or_none(_get_workflow_value(workflow, "steps")),
+        steps=_plain_or_none(_first_present(_get_workflow_value(workflow, "steps"), fallback_metadata.get("steps"))),
     )
 
 
@@ -323,6 +323,7 @@ def _definition_from_prepared(prepared: PreparedExtractionYaml) -> ExtractionDef
             metadata.get("leaf_fields"),
             _LEAF_FIELD_ALIASES,
         ),
+        steps=_plain_or_none(metadata.get("steps")),
         section_strategy=_section_strategy_from_extract(extract),
     )
 
@@ -349,6 +350,7 @@ def _definition_from_workflow_extract(
             metadata.get("leaf_fields"),
             _LEAF_FIELD_ALIASES,
         ),
+        steps=_plain_or_none(metadata.get("steps")),
         section_strategy=_section_strategy_from_extract(extract_mapping),
     )
 
@@ -377,7 +379,7 @@ def _validate_workflow_extract_mapping(
     if not has_workflow_metadata:
         return
 
-    if metadata.get("metadata_version") != _WORKFLOW_METADATA_VERSION:
+    if metadata.get("metadata_version") not in _WORKFLOW_METADATA_VERSIONS:
         raise ValueError("unsupported custom workflow metadata_version")
 
     _validate_workflow_metadata_references(extract, metadata)

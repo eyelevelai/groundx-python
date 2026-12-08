@@ -461,6 +461,8 @@ class TestDocument(unittest.TestCase):
                         "customChunkOutputs": {
                             "line_item_labels": {
                                 "label": "Water service",
+                                "_workflowResult": {"status": "completed", "value": {"flag": False}},
+
                             }
                         },
                     }
@@ -477,7 +479,7 @@ class TestDocument(unittest.TestCase):
             prompt_manager=manager,
         )
 
-        self.assertNotIn("label", doc.fields)
+        self.assertEqual(set(doc.fields), {"line_items"})
         self.assertIn("line_items", doc.fields)
         line_items = doc.fields["line_items"]
         self.assertIsInstance(line_items, list)

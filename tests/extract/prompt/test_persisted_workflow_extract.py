@@ -857,7 +857,7 @@ children:
 
 def test_persisted_custom_workflow_extract_rejects_unknown_version() -> None:
     persisted = _persisted_custom_workflow_extract()
-    persisted["workflow"]["metadata_version"] = 2
+    persisted["workflow"]["metadata_version"] = 3
 
     with pytest.raises(ValueError, match="metadata_version"):
         prepare_extraction_yaml(persisted)

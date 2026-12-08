@@ -457,7 +457,7 @@ class Document(Group):
                         raise Exception(f"\n\ninit {source} error for [{step_name}.{route_output_key}]:\n\t{err}\n")
 
             for output_key, value in output_mapping.items():
-                if output_key == "_records":
+                if output_key in {"_records", "_workflowResult"}:
                     continue
                 if output_key in routed_output_keys:
                     continue
