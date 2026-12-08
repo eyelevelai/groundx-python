@@ -114,6 +114,9 @@ if typing.TYPE_CHECKING:
     from .workflow_request_chunk_strategy import WorkflowRequestChunkStrategy
     from .workflow_request_section_strategy import WorkflowRequestSectionStrategy
     from .workflow_response import WorkflowResponse
+    from .workflow_result_condition import WorkflowResultCondition
+    from .workflow_result_condition_equals import WorkflowResultConditionEquals
+    from .workflow_result_input import WorkflowResultInput
     from .workflow_step import WorkflowStep
     from .workflow_step_config import WorkflowStepConfig
     from .workflow_step_config_field import WorkflowStepConfigField
@@ -229,6 +232,9 @@ _dynamic_imports: typing.Dict[str, str] = {
     "WorkflowRequestChunkStrategy": ".workflow_request_chunk_strategy",
     "WorkflowRequestSectionStrategy": ".workflow_request_section_strategy",
     "WorkflowResponse": ".workflow_response",
+    "WorkflowResultCondition": ".workflow_result_condition",
+    "WorkflowResultConditionEquals": ".workflow_result_condition_equals",
+    "WorkflowResultInput": ".workflow_result_input",
     "WorkflowStep": ".workflow_step",
     "WorkflowStepConfig": ".workflow_step_config",
     "WorkflowStepConfigField": ".workflow_step_config_field",
@@ -368,6 +374,9 @@ __all__ = [
     "WorkflowRequestChunkStrategy",
     "WorkflowRequestSectionStrategy",
     "WorkflowResponse",
+    "WorkflowResultCondition",
+    "WorkflowResultConditionEquals",
+    "WorkflowResultInput",
     "WorkflowStep",
     "WorkflowStepConfig",
     "WorkflowStepConfigField",
