@@ -14,7 +14,7 @@ in the linked docs, not in this entrypoint.
 | [Extraction storage settings](CONTRIBUTING.md#extraction-storage-settings) | Before changing `public_read`, bucket provisioning, storage reads, native image signing or URL reuse; separate deployment settings from customer file policies. |
 | [Extraction placement contract](openspec/specs/extraction-placement/spec.md) | You are changing extraction YAML parsing, compilation parity, route placement, or GroundX Python's relationship-aware X-Ray/custom-output reassembly. |
 | [Custom output readback contract](openspec/specs/custom-output-readback/spec.md) | You are changing custom-output readback, the relationship matcher, or the exported `select_relationship_parent` parent-selection primitive and its `<field>__conflicts` read-side convention. |
-| [Extraction fixture replay](CONTRIBUTING.md#extraction-fixture-replay) | Rerunning individual captures in Studio Harness or testing the SDK’s promoted pack. |
+| [Extraction fixture replay](CONTRIBUTING.md#extraction-fixture-replay) | Adding a certification case, running live end-to-end extraction in Studio Harness, or replaying the promoted pack in the SDK. |
 | Workflow authoring path | You are creating, updating, or managing extraction workflows. Follow the canonical statement in the Studio Harness `groundx-extraction-workflows` skill, `references/4_sdk_integration.md` §6 ("One workflow authoring path"). |
 | [`tests/custom/`](tests/custom/) | You are adding hand-written regression coverage around generated or preserved SDK behavior. |
 | [`eyelevel-fern-config`](https://github.com/eyelevelai/eyelevel-fern-config) | You need an API-shape, generated model, endpoint, package metadata, or SDK generation change. |

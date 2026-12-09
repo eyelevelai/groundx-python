@@ -29,7 +29,7 @@
 
 - [ ] 4.1 Pass focused tests, full tests, lint, type checks, build, and line
       endings on the supported Python version.
-- [ ] 4.2 Pass the existing four-case owner replay without changing fixtures,
+- [ ] 4.2 Replay every configured case in the installed SDK pack without changing fixtures,
       expected outputs, scores, or gates.
 - [ ] 4.3 Open the breaking SDK PR and provide the human release owner with the
       requested version, merged commit, evidence, and downstream pin changes.

@@ -135,10 +135,13 @@ release tag, dispatch a release workflow, or publish the package from this repos
 
 ### Extraction fixture replay
 
-For a failed capture or a changed case, follow the private Studio Harness
-`groundx-extraction-workflows/references/certification.private.md` guide. The
-Harness can combine a replacement capture with sealed passing cases whose
-checksums and shared pipeline versions still match.
+Studio Harness owns live end-to-end extraction. Register new cases with
+`add-case` in the [certification registry](https://github.com/EyeLevel-ai/groundx-studio-harness/blob/main/scripts/fixtures/extraction-certification-source-manifest.json).
+Follow the [private certification guide](https://github.com/EyeLevel-ai/groundx-studio-harness/blob/main/skills/groundx-extraction-workflows/references/certification.private.md)
+for capture, review, promotion and final live certification of the configured cases.
+For a failed or changed case, the Harness can combine a replacement capture
+with sealed passing cases whose checksums and shared pipeline versions still
+match.
 
 After approval and promotion of the complete pack, run
 `poetry run pytest tests/extract/test_compact_fixture_pack_replay.py` to replay
