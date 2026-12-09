@@ -24,6 +24,13 @@ and validating each X-Ray input as a canonical live-capture predecessor.
 - **WHEN** a change alters reassembly output for a certified case
 - **THEN** the protected replay fails in standard CI
 
+#### Scenario: A fixture refresh completes the SDK owner check
+
+- **WHEN** a reviewed candidate has been promoted and every configured case
+  passes the protected offline replay against the installed SDK manifest
+- **THEN** the SDK fixture-refresh check is complete using the captured inputs
+  and expected outputs
+
 ### Requirement: Replay fails closed on pack state
 
 The replay SHALL fail when the installed pack is missing, is not promoted, is
