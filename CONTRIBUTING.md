@@ -133,9 +133,18 @@ When a release is required, the handoff must name the requested version, merged 
 validation evidence, and downstream consumers that need the new version. Do not create a
 release tag, dispatch a release workflow, or publish the package from this repository.
 
-The protected extraction replay uses the compact fixture pack promoted through the
-GroundX Studio Harness certification procedure. Pull requests and releases run the same
-test suite. A missing, changed, skipped, or failing protected replay blocks publishing.
+### Extraction fixture replay
+
+For a failed capture or a changed case, follow the private Studio Harness
+`groundx-extraction-workflows/references/certification.private.md` guide. The
+Harness can combine a replacement capture with sealed passing cases whose
+checksums and shared pipeline versions still match.
+
+After approval and promotion of the complete pack, run
+`poetry run pytest tests/extract/test_compact_fixture_pack_replay.py` to replay
+every configured case through SDK reassembly. Pull requests and releases run the
+same test suite. A missing, changed, skipped, or failing protected replay blocks
+publishing.
 
 ### Commit Messages
 
