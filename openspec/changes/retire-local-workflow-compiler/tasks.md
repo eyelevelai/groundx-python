@@ -31,6 +31,8 @@
       endings on the supported Python version.
 - [ ] 4.2 Replay every configured case in the installed SDK pack without changing fixtures,
       expected outputs, scores, or gates.
+      The pre-removal baseline is the six-case [promoted SDK pack](../../../tests/extract/fixtures/extraction-fixture-pack/fixture-pack.json),
+      candidate `99c1454087653e87cf1b5bcbd2e96fb1052f92ee00c39679dc85c1208eea2a2f`.
 - [ ] 4.3 Open the breaking SDK PR and provide the human release owner with the
       requested version, merged commit, evidence, and downstream pin changes.
 - [ ] 4.4 After the approved release and final canonical-only certification,
