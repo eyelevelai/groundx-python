@@ -22,5 +22,7 @@ scans show that supported consumers have moved to raw YAML or server metadata.
 
 Tests prove byte-preserving sync and async create/update calls, source
 selection errors before API mutation, exact server-metadata readback, and
-unchanged reassembly and stable-first relationship selection. The final
-four-case proof is owned by PR 125 and uses the single governed Harness path.
+unchanged reassembly and stable-first relationship selection. The SDK validates
+a refreshed fixture pack by replaying all configured cases offline. Studio
+Harness owns live certification of the compiler-removal release.
+See the [fixture procedure](../../../CONTRIBUTING.md#extraction-fixture-replay).
