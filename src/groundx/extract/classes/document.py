@@ -7,6 +7,7 @@ from io import BytesIO
 from pathlib import Path
 
 from ..custom_outputs import (
+    _require_single_document,
     custom_output_payload_identity,
     custom_output_route_values,
     custom_output_section_identity,
@@ -279,6 +280,7 @@ class Document(Group):
         upload: typing.Optional[Upload] = None,
         logger: typing.Optional[Logger] = None,
     ) -> None:
+        _require_single_document(xray)
         self._logger = logger
         self._prompt_manager = prompt_manager
         self._upload = upload

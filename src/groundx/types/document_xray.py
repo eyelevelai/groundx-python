@@ -9,6 +9,7 @@ from ..core.serialization import FieldMetadata
 from .custom_workflow_output_map import CustomWorkflowOutputMap
 from .document_xray_chunk import DocumentXrayChunk
 from .document_xray_page import DocumentXrayPage
+from .document_xray_part import DocumentXrayPart
 
 
 class DocumentXray(UniversalBaseModel):
@@ -26,6 +27,14 @@ class DocumentXray(UniversalBaseModel):
         typing.Optional[typing.List[DocumentXrayPage]],
         FieldMetadata(alias="documentPages"),
         pydantic.Field(alias="documentPages"),
+    ] = None
+    document_parts: typing_extensions.Annotated[
+        typing.Optional[typing.List[DocumentXrayPart]],
+        FieldMetadata(alias="documentParts"),
+        pydantic.Field(
+            alias="documentParts",
+            description="Present only for a confirmed split. Lists documents in page order and excludes any shared cover pages.",
+        ),
     ] = None
 
     if IS_PYDANTIC_V2:

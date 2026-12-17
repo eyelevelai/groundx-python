@@ -23,8 +23,24 @@ class WorkflowSteps(UniversalBaseModel):
     chunk_summary: typing_extensions.Annotated[
         typing.Optional[WorkflowStep], FieldMetadata(alias="chunk-summary"), pydantic.Field(alias="chunk-summary")
     ] = None
+    doc_classify: typing_extensions.Annotated[
+        typing.Optional[WorkflowStep],
+        FieldMetadata(alias="doc-classify"),
+        pydantic.Field(
+            alias="doc-classify",
+            description="Check a multi-page PDF for independent documents. Set all.prompt.request to enable this step.",
+        ),
+    ] = None
     doc_keys: typing_extensions.Annotated[
         typing.Optional[WorkflowStep], FieldMetadata(alias="doc-keys"), pydantic.Field(alias="doc-keys")
+    ] = None
+    doc_split: typing_extensions.Annotated[
+        typing.Optional[WorkflowStep],
+        FieldMetadata(alias="doc-split"),
+        pydantic.Field(
+            alias="doc-split",
+            description="Locate and process separate documents after a positive classification. Set all.prompt.request and the required all.when condition.",
+        ),
     ] = None
     doc_summary: typing_extensions.Annotated[
         typing.Optional[WorkflowStep], FieldMetadata(alias="doc-summary"), pydantic.Field(alias="doc-summary")

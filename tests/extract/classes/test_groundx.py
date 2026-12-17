@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import requests
 import urllib3
+from ..prompt._fixtures import COMBINED_XRAY
 from pydantic import ValidationError
 
 from groundx.extract.classes.groundx import (
@@ -149,6 +150,15 @@ class TestGroundX(unittest.TestCase):
             self.assertEqual(xdoc.chunks, [])
             self.assertEqual(xdoc.documentPages, [])
             self.assertEqual(xdoc.sourceUrl, payload["sourceUrl"])
+
+    def test_download_preserves_document_parts(self) -> None:
+        response = self.make_dummy_response(payload=COMBINED_XRAY, status_ok=True)
+        with TemporaryDirectory() as directory, patch("requests.get", return_value=response) as get:
+            gx = GD(base_url="https://upload.test", documentID="D", taskID="T")
+            for _ in range(2):
+                xray = XRayDocument.download(gx, cache_dir=Path(directory))
+                self.assertEqual(xray.get_extract()["documentParts"], COMBINED_XRAY["documentParts"])
+            get.assert_called_once()
 
     def test_download_uses_bounded_http_timeout(self):
         payload: typing.Dict[str, typing.Any] = {

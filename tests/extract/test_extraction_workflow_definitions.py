@@ -141,6 +141,18 @@ EXECUTION_ONLY_EXTRACT = {
 }
 
 
+PDF_STEPS: typing.Dict[str, typing.Any] = {
+    "doc-classify": {"all": {"prompt": {"request": "Classify"}}},
+    "doc-split": {
+        "all": {
+            "engine": {"maxImages": 10},
+            "when": {"source": "doc-classify", "field": "combined", "equals": "yes"},
+            "prompt": {"request": "Find starts"},
+        }
+    },
+}
+
+
 class RecordingWorkflows:
     def __init__(self, response: typing.Optional[WorkflowResponse] = None) -> None:
         self.response = response
@@ -589,7 +601,11 @@ def test_load_definition_from_workflow_preserves_top_level_workflow_fields() -> 
 
 
 def test_load_definition_from_workflow_requires_extract() -> None:
-    response = WorkflowResponse(workflow=WorkflowDetail(workflow_id="workflow-1", name="workflow name"))
+    response = WorkflowResponse(
+        workflow=WorkflowDetail(
+            workflow_id="workflow-1", name="workflow name", steps=WorkflowSteps(doc_classify=WorkflowStep())
+        )
+    )
 
     with pytest.raises(ValueError, match="workflow-1"):
         _client(RecordingWorkflows(response)).load_extraction_definition_from_workflow("workflow-1")
@@ -639,6 +655,7 @@ def test_prepare_adp_persisted_source_preserves_runtime_metadata() -> None:
 
 def test_create_and_update_forward_raw_yaml_and_request_options() -> None:
     source = copy.deepcopy(ADP_WORKFLOW_SOURCE)
+    source["workflow"]["steps"] = PDF_STEPS
     rule = {"source": "classifier", "field": "review", "equals": False}
     source["workflow"]["custom_steps"].insert(0, {
         "name": "classifier", "level": "document", "kind": "keys",
@@ -772,7 +789,7 @@ def test_persisted_workflow_result_rules_survive_compatibility_readback() -> Non
     source = copy.deepcopy(ADP_WORKFLOW_SOURCE)
     workflow = source["workflow"]
     ref = {"source": "doc-summary"}
-    workflow["steps"] = {"doc-summary": {"all": {"includes": {"text": True}}}}
+    workflow["steps"] = {**PDF_STEPS, "doc-summary": {"all": {"includes": {"text": True}}}}
     workflow["custom_steps"][0]["inputs"] = [ref]
     workflow["agent_chain"] = [{"parallel": [{
         "group": "adp_f1_employer_and_plan_information",
@@ -785,7 +802,31 @@ def test_persisted_workflow_result_rules_survive_compatibility_readback() -> Non
     assert reconstructed["custom_steps"][0]["inputs"] == [ref]
     assert reconstructed["agent_chain"] == workflow["agent_chain"]
     assert reconstructed["schema_hash"] == "server-computed-hash"
+    assert reconstructed["steps"] == workflow["steps"]
     definition = _client(RecordingWorkflows()).load_extraction_definition_from_yaml(
         mapping=persisted, mapping_kind="workflow_extract",
     )
     assert definition.steps == workflow["steps"]
+
+
+def test_pdf_workflow_readback_preserves_typed_and_embedded_steps() -> None:
+    extract: typing.Dict[str, typing.Any] = copy.deepcopy(EXECUTION_ONLY_EXTRACT)
+    extract["workflow"].update(metadata_version=2, schema_hash="server-hash", steps=PDF_STEPS)
+    detail = {"workflowId": "workflow-1", "metadataVersion": 2, "extract": extract}
+
+    def read(steps: typing.Any = None) -> typing.Any:
+        response = WorkflowResponse.model_validate({"workflow": {**detail, "steps": steps}})
+        definition = _client(RecordingWorkflows(response)).load_extraction_definition_from_workflow("workflow-1")
+        assert definition.extract == extract
+        return definition.steps
+
+    assert read() == PDF_STEPS
+    typed = copy.deepcopy(PDF_STEPS)
+    for step in typed.values():
+        prompt = step["all"]["prompt"]
+        prompt["request"] = {"long": prompt["request"]}
+    steps = read(typed)
+    assert steps["doc_classify"]["all_"]["prompt"]["request"] == {"long": "Classify"}
+    split = steps["doc_split"]["all_"]
+    assert split["when"] == PDF_STEPS["doc-split"]["all"]["when"]
+    assert split["engine"] == {"max_images": 10}

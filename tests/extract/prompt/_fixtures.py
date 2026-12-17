@@ -185,3 +185,15 @@ class TestSource(Source):
 
     def update(self, raw: str, workflow_id: str) -> None:
         self._raw[workflow_id] = raw
+
+
+COMBINED_XRAY: typing.Dict[str, typing.Any] = {
+    "sourceUrl": "https://example.com/statements.pdf",
+    "documentPages": [
+        {"height": 100, "width": 60, "pageNumber": n, "pageUrl": f"https://example.com/{n}.png"} for n in (1, 2)
+    ],
+    "documentParts": [{"firstPage": n, "lastPage": n, "firstChunk": n - 1, "chunkCount": 1} for n in (1, 2)],
+    "chunks": [
+        {"pageNumbers": [n], "customChunkOutputs": {"scalar_step": {"scalar_field": f"statement-{n}"}}} for n in (1, 2)
+    ],
+}

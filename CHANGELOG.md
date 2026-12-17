@@ -13,6 +13,10 @@ Hand-written SDK surface changes. Generated releases are produced from
 
 ### Added
 
+- Optional PDF workflow steps and X-Ray document ranges. Single-document
+  extraction helpers reject combined X-Rays to keep results separate.
+  Use `documents.get_extract()` for the ordered results.
+
 - Optional extraction `upload.url_aliases` and `Upload.storage_key` resolve current
   and historical roots for the configured bucket. Image reads reuse the resolver;
   signed links and explicitly authenticated HTTP reads retain their own transport.

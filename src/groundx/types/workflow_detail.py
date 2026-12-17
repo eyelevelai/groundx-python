@@ -27,7 +27,7 @@ class WorkflowDetail(UniversalBaseModel):
         FieldMetadata(alias="metadataVersion"),
         pydantic.Field(
             alias="metadataVersion",
-            description="Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.",
+            description="Compiled workflow contract version. Version 2 supports conditions and inputs from earlier steps.",
         ),
     ] = None
     chunk_strategy: typing_extensions.Annotated[

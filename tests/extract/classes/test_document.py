@@ -10,7 +10,7 @@ from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
-from ..prompt._fixtures import SAMPLE_YAML_1, SAMPLE_YAML_2, TestSource
+from ..prompt._fixtures import COMBINED_XRAY, SAMPLE_YAML_1, SAMPLE_YAML_2, TestSource
 from PIL import Image
 
 from groundx.extract.classes.document import Document, DocumentRequest
@@ -217,6 +217,15 @@ class TestDocument(unittest.TestCase):
         self.mock_xray = patcher.start()
         self.addCleanup(patcher.stop)
         self.mock_xray.return_value = TestXRay("http://test.co", [])
+
+    def test_load_xray_rejects_combined_parent_before_modifying_document(self) -> None:
+        source = TestSource(SAMPLE_YAML_1)
+        manager = PromptManager(cache_source=source, config_source=source)
+        doc = Document()
+        before = doc.model_dump()
+        with self.assertRaisesRegex(ValueError, "documents.get_extract"):
+            doc.load_xray(_make_request(), XRayDocument.model_validate(COMBINED_XRAY), manager)
+        self.assertEqual(doc.model_dump(), before)
 
     def test_init_name(self) -> None:
         source = TestSource(SAMPLE_YAML_1)

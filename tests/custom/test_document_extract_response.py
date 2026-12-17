@@ -14,6 +14,12 @@ EXTRACTION_RESULTS = [
     ),
     pytest.param([], id="empty-rows"),
     pytest.param(
+        [
+            {"statement": {"id": "123"}, "charges": [{"amount": 17}]},
+            {"statement": {"id": "123"}, "charges": [{"amount": 12}]},
+        ],
+        id="combined-pdf",
+    ),    pytest.param(
         [{"amount": "12.30", "missing": None}, {"amount": -2.5, "details": {"printed": True}}],
         id="rows",
     ),
@@ -84,3 +90,24 @@ async def test_async_get_extract_preserves_errors(status: int, error: typing.Typ
         with pytest.raises(error) as caught:
             await client.documents.get_extract(document_id="document-1")
     assert typing.cast(typing.Any, caught.value).body == payload
+
+
+def test_get_xray_preserves_document_ranges() -> None:
+    parts = [
+        {"firstPage": 2, "lastPage": 3, "firstChunk": 1, "chunkCount": 4},
+        {"firstPage": 4, "lastPage": 6, "firstChunk": 5, "chunkCount": 3},
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/v1/ingest/document/xray/document-1"
+        return httpx.Response(200, json={"documentParts": parts})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as httpx_client:
+        client = GroundX(api_key="test-key", base_url="https://api.test", httpx_client=httpx_client)
+        xray = client.documents.get_xray(document_id="document-1")
+
+    assert xray.document_parts is not None
+    assert [(p.first_page, p.last_page, p.first_chunk, p.chunk_count) for p in xray.document_parts] == [
+        (2, 3, 1, 4),
+        (4, 6, 5, 3),
+    ]

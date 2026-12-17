@@ -167,6 +167,7 @@ class XRayDocument(BaseModel):
     chunks: typing.List[Chunk]
     customDocumentOutputs: typing.Optional[typing.Dict[str, typing.Any]] = None
     documentPages: Annotated[typing.List[DocumentPage], Field(default_factory=list)]
+    documentParts: typing.Optional[typing.List[typing.Dict[str, typing.Any]]] = None
     sourceUrl: str
     fileKeywords: typing.Optional[str] = None
     fileName: typing.Optional[str] = None
