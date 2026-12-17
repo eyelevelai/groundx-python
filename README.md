@@ -99,6 +99,9 @@ For a confirmed split, `result` contains one object per document in page
 order. Other workflows can return a flat array of rows. Use `parts` to tell
 them apart. Each part gives the original page range and its chunk offsets.
 
+For local extraction, call `xray.select(part.first_page)` on the
+`XRayDocument` returned by `download()` to load just that document.
+
 `XRayDocument.get_extract()` returns diagnostic X-Ray data. For a combined
 parent, `Document.load_xray`, `reassemble_custom_outputs` and
 `reassemble_custom_outputs_from_xray` raise `ValueError`. Use

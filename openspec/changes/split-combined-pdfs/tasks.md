@@ -7,13 +7,13 @@
 ## 2. Protect single-document readback
 
 - [x] 2.1 Extend `tests/extract/classes/test_groundx.py`, `tests/extract/classes/test_document.py` and `tests/extract/test_custom_output_reassembly.py` with one shared two-document example. Demonstrate lost descriptors and mixed candidates before changing loaders. Keep classification-only and isolated views working.
-- [x] 2.2 Preserve optional descriptors in `classes/groundx.py`. Share the precondition in `custom_outputs.py` and `classes/document.py`. Verify no document mutation on rejection. Confirm worker views omit parent ranges.
+- [x] 2.2 Validate generated descriptors in `classes/groundx.py`. Test selected ranges on download and cache reads and reject broken offsets. Share the precondition in `custom_outputs.py` and `classes/document.py`. Verify no document mutation on rejection. Confirm worker views omit parent ranges.
 - [x] 2.3 Run focused pytest cases, existing protected replay, typing, lint and line-ending checks. Leave live multi-service checks to the Studio Harness release run. Add no CI jobs.
 
 ## 3. Document and release
 
 - [x] 3.1 Update `README.md` under Extraction Workflows and `CHANGELOG.md`. Link to Fern's example. Explain disabled defaults, one object per document in source order, existing flat arrays and the diagnostic-only X-Ray helpers. State which single-document helpers reject a combined parent.
-- [ ] 3.2 After merge, the Fern release owner confirms the next minor version, records the merged source revision and verifies the generated package for direct SDK users and Harness examples. No worker dependency bump is required.
+- [ ] 3.2 After merge, the Fern release owner confirms the next minor version, records the merged source revision and verifies the generated package for direct SDK users and Harness examples. Pin the published SDK in Extraction Agents and replay the worker tests before release.
 
 ## Local verification
 

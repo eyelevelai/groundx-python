@@ -158,6 +158,13 @@ class TestGroundX(unittest.TestCase):
             for _ in range(2):
                 xray = XRayDocument.download(gx, cache_dir=Path(directory))
                 self.assertEqual(xray.get_extract()["documentParts"], COMBINED_XRAY["documentParts"])
+                view = xray.select(2)
+                self.assertIsNone(view.documentParts)
+                self.assertEqual([page.pageNumber for page in view.documentPages], [2])
+                self.assertEqual(view.chunks, xray.chunks[1:])
+            with self.assertRaisesRegex(ValueError, "noncontiguous"):
+                first, second = COMBINED_XRAY["documentParts"]
+                XRayDocument.model_validate({**COMBINED_XRAY, "documentParts": [first, {**second, "firstChunk": 0}]})
             get.assert_called_once()
 
     def test_download_uses_bounded_http_timeout(self):

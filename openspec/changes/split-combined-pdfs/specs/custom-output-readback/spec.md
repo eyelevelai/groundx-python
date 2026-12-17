@@ -11,6 +11,13 @@ The SDK SHALL preserve the optional `documentParts` array in both `documents.get
 - **THEN** it raises `ValueError` directing callers to `documents.get_extract()` before adding pages or candidates
 - **AND** raw `documentParts` and generated `document_parts` have the same meaning
 
+#### Scenario: Select one document
+
+- **WHEN** the SDK loads a combined X-Ray from storage or cache
+- **THEN** it validates contiguous page and chunk ranges through the end of the file, allowing an initial cover
+- **AND** selecting a first page returns only that document's pages, chunks and outputs with original page numbers
+- **AND** invalid ranges or an unknown first page fail before extraction
+
 #### Scenario: Classification alone or isolated part
 
 - **GIVEN** absent or null part metadata after classification alone, a scan confirming fewer than two documents, an unresolved split or an isolated part from the extraction worker

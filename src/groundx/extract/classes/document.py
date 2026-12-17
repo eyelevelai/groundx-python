@@ -24,7 +24,7 @@ from ..services.upload import (
 from ..utility import clean_json
 from .element import Element
 from .field import ExtractedField
-from .groundx import GroundXDocument, XRayDocument
+from .groundx import XRayDocument
 from .group import Group
 from .prompt import Prompt
 from PIL import Image
@@ -138,11 +138,7 @@ class Document(Group):
     ) -> DocT:
         st = cls(**data)
 
-        xray_doc = GroundXDocument(
-            base_url=base_url,
-            documentID=req.document_id,
-            taskID=req.task_id,
-        ).xray(upload=upload, cache_dir=cache_dir, clear_cache=req.clear_cache)
+        xray_doc = XRayDocument.from_request(base_url, cache_dir, req, upload)
 
         st.load_xray(
             req=req,

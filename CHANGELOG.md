@@ -13,7 +13,7 @@ Hand-written SDK surface changes. Generated releases are produced from
 
 ### Added
 
-- Optional PDF workflow steps and X-Ray document ranges. Single-document
+- Optional PDF workflow steps and `XRayDocument.select(first_page)`. Single-document
   extraction helpers reject combined X-Rays to keep results separate.
   Use `documents.get_extract()` for the ordered results.
 

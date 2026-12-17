@@ -213,7 +213,7 @@ class TestDocument(unittest.TestCase):
         self.assertEqual(field.model_dump(exclude_none=False)["value"], "true")
 
     def setUp(self) -> None:
-        patcher = patch("groundx.extract.classes.document.GroundXDocument.xray", autospec=True)
+        patcher = patch("groundx.extract.GroundXDocument.xray", autospec=True)
         self.mock_xray = patcher.start()
         self.addCleanup(patcher.stop)
         self.mock_xray.return_value = TestXRay("http://test.co", [])

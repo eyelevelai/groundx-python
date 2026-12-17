@@ -3,6 +3,7 @@ import typing
 from pathlib import Path
 
 import requests
+from ...types.document_xray_part import DocumentXrayPart
 from ..services.http import bounded_file_get, redacted_file_url
 from ..services.upload import (
     OBJECT_STORE_CONNECT_TIMEOUT_SECONDS,
@@ -10,9 +11,12 @@ from ..services.upload import (
     OBJECT_STORE_TOTAL_TIMEOUT_SECONDS,
     Upload,
 )
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 from pydantic_core import InitErrorDetails
 from typing_extensions import Annotated
+
+if typing.TYPE_CHECKING:
+    from .document import DocumentRequest
 
 
 class GroundXDocument(BaseModel):
@@ -167,13 +171,67 @@ class XRayDocument(BaseModel):
     chunks: typing.List[Chunk]
     customDocumentOutputs: typing.Optional[typing.Dict[str, typing.Any]] = None
     documentPages: Annotated[typing.List[DocumentPage], Field(default_factory=list)]
-    documentParts: typing.Optional[typing.List[typing.Dict[str, typing.Any]]] = None
+    documentParts: typing.Optional[typing.List[DocumentXrayPart]] = None
     sourceUrl: str
     fileKeywords: typing.Optional[str] = None
     fileName: typing.Optional[str] = None
     fileType: typing.Optional[str] = None
     fileSummary: typing.Optional[str] = None
     language: typing.Optional[str] = None
+
+    @staticmethod
+    def from_request(
+        base_url: str, cache_dir: Path, req: "DocumentRequest", upload: typing.Optional[Upload] = None
+    ) -> "XRayDocument":
+        doc = GroundXDocument(base_url=base_url, document_id=req.document_id, task_id=req.task_id)
+        return doc.xray(cache_dir=cache_dir, upload=upload, clear_cache=req.clear_cache)
+
+    @model_validator(mode="after")
+    def validate_parts(self) -> "XRayDocument":
+        parts = self.documentParts
+        if parts is None:
+            return self
+        if len(parts) < 2:
+            raise ValueError("a combined X-Ray needs at least two documents")
+        page, chunk = parts[0].first_page, parts[0].first_chunk
+        if page < 1 or chunk < 0:
+            raise ValueError("invalid first document offset")
+        if page == 1 and chunk != 0:
+            raise ValueError("unexpected chunks before first document")
+        if any(p.pageNumber != i for i, p in enumerate(self.documentPages, 1)):
+            raise ValueError("document pages out of order")
+        if any(n >= page for c in self.chunks[:chunk] for n in c.pageNumbers):
+            raise ValueError("cover includes document chunks")
+        for part in parts:
+            if page != part.first_page or chunk != part.first_chunk or part.last_page < page or part.chunk_count < 1:
+                raise ValueError("noncontiguous document parts")
+            end = chunk + part.chunk_count
+            if any(not page <= n <= part.last_page for c in self.chunks[chunk:end] for n in c.pageNumbers):
+                raise ValueError("chunk outside document part")
+            page, chunk = part.last_page + 1, end
+        if page != len(self.documentPages) + 1 or chunk != len(self.chunks):
+            raise ValueError("incomplete document parts")
+        return self
+
+    def for_part(self, part: DocumentXrayPart) -> "XRayDocument":
+        return self.model_copy(
+            update={
+                "documentParts": None,
+                "documentPages": self.documentPages[part.first_page - 1 : part.last_page],
+                "chunks": self.chunks[part.first_chunk : part.first_chunk + part.chunk_count],
+                "fileSummary": part.file_summary,
+                "fileKeywords": part.file_keywords,
+                "customDocumentOutputs": part.custom_document_outputs,
+            }
+        )
+
+    def select(self, first_page: typing.Optional[int]) -> "XRayDocument":
+        if self.documentParts is None and first_page is None:
+            return self
+        for part in self.documentParts or []:
+            if part.first_page == first_page:
+                return self.for_part(part)
+        raise ValueError("select a document part by its first_page")
 
     @classmethod
     def download(
@@ -259,7 +317,7 @@ class XRayDocument(BaseModel):
             raise
 
     def get_extract(self) -> typing.Dict[str, typing.Any]:
-        xray_dict = self.model_dump(exclude_none=True)
+        xray_dict = self.model_dump(by_alias=True, exclude_none=True)
 
         chunks_list: typing.List[typing.Dict[str, typing.Any]] = []
         for c in self.chunks:
