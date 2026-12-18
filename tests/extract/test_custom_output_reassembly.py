@@ -3,9 +3,11 @@ import json
 import typing
 
 import pytest
+from .prompt._fixtures import COMBINED_XRAY
 
 import groundx.extract as extract
 import groundx.extract.custom_outputs as custom_outputs
+from groundx import DocumentXray
 from groundx.extract import prepare_extraction_yaml, reassemble_custom_outputs
 from groundx.extract.custom_outputs import reassemble_custom_outputs_from_xray
 
@@ -91,6 +93,22 @@ def test_reassemble_custom_outputs_public_alias() -> None:
     assert result.final_output == {}
     assert result.relationship_output is None
     assert result.diagnostics == []
+
+
+def test_reassembly_requires_a_single_document() -> None:
+    workflow = _scalar_candidate_workflow()
+    with pytest.raises(ValueError, match="documents.get_extract"):
+        reassemble_custom_outputs(COMBINED_XRAY, workflow_extract=workflow)
+    with pytest.raises(ValueError, match="documents.get_extract"):
+        reassemble_custom_outputs_from_xray(DocumentXray.model_validate(COMBINED_XRAY), workflow_extract=workflow)
+
+    single = {
+        "documentParts": None,
+        "chunks": COMBINED_XRAY["chunks"][1:],
+        "customDocumentOutputs": {"doc-classify": {"_workflowResult": {"value": {"combined": "yes"}}}},
+    }
+    result = reassemble_custom_outputs(single, workflow_extract=workflow)
+    assert result.final_output == {"scalar_group": {"scalar_field": "statement-2"}}
 
 
 def test_pure_legacy_workflow_is_not_applicable_to_custom_output_reassembly() -> None:

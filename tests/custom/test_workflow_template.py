@@ -125,3 +125,31 @@ def test_workflow_template_is_declared_on_generated_models() -> None:
     detail = WorkflowDetail(template={"statement_hint": "Prefer normalized values."})
 
     assert detail.template == {"statement_hint": "Prefer normalized values."}
+
+
+def test_fixed_pdf_steps_round_trip_without_extraction() -> None:
+    classify = {"doc-classify": {"all": {"prompt": {"request": {"prompt": "Classify"}}}}}
+    steps = {
+        **classify,
+        "doc-split": {
+            "all": {
+                "prompt": {"request": {"prompt": "Find starts"}},
+                "when": {"source": "doc-classify", "field": "combined", "equals": "yes"},
+            }
+        },
+    }
+    captured: typing.List[typing.Dict[str, typing.Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = _request_json(request)
+        captured.append(body)
+        return httpx.Response(200, json={"workflow": {"workflowId": "workflow-1", **body}})
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as httpx_client:
+        client = GroundX(api_key="test-key", base_url="https://api.test", httpx_client=httpx_client)
+        created = client.workflows.create(name="PDF", steps=WorkflowSteps.model_validate(steps))
+        updated = client.workflows.update("workflow-1", steps=WorkflowSteps.model_validate(classify))
+
+    assert captured == [{"name": "PDF", "steps": steps}, {"steps": classify}]
+    assert created.workflow.model_dump(by_alias=True, exclude_none=True)["steps"] == steps
+    assert updated.workflow.model_dump(by_alias=True, exclude_none=True)["steps"] == classify

@@ -83,6 +83,19 @@ Compiled definitions, mappings, and prepared objects are not authoring inputs.
 Workflow assignment is still explicit. After creating a workflow, assign it to a
 bucket, group, or account with the normal workflow API.
 
+### Combined PDFs
+
+For [one result per bill](https://docs.groundx.ai/documentation/guides/extract-data-from-documents#split-a-combined-pdf),
+enable `doc-classify` and `doc-split` in your workflow. Both default to off.
+Call `client.documents.get_extract(document_id)` once. A split PDF returns
+an array in page order. Other workflows can return rows, so check
+`documentParts` in X-Ray to confirm a split.
+
+For local extraction, call `xray.select(first_page)` on a downloaded
+`XRayDocument` before calling `Document.load_xray` or reassembling custom
+outputs. These helpers reject a combined X-Ray. `XRayDocument.get_extract()`
+returns diagnostic data.
+
 ## Async Client
 
 The SDK also exports an `async` client so that you can make non-blocking calls to our API.

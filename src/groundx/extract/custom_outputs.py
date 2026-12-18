@@ -10,7 +10,6 @@ from .comparison import match_key, values_match
 from .final_output import output_parents, placed_paths
 from .utility import clean_json
 
-
 WORKFLOW_RESULT_METADATA_VERSION = 2
 
 
@@ -147,9 +146,15 @@ _GET_ALIASES: dict[str, tuple[str, ...]] = {
     "customDocumentOutputs": ("custom_document_outputs",),
     "customSectionOutputs": ("custom_section_outputs",),
     "documentPages": ("document_pages",),
+    "documentParts": ("document_parts",),
     "pageNumbers": ("page_numbers",),
     "sectionId": ("section_id",),
 }
+
+
+def _require_single_document(xray: typing.Any) -> None:
+    if _get(xray, "documentParts") is not None:
+        raise ValueError("This X-Ray contains multiple documents. Use documents.get_extract() for the saved results.")
 
 
 def reassemble_custom_outputs_from_xray(
@@ -158,6 +163,7 @@ def reassemble_custom_outputs_from_xray(
     workflow_extract: typing.Optional[typing.Mapping[str, typing.Any]] = None,
     field_defaults: typing.Optional[typing.Mapping[str, typing.Any]] = None,
 ) -> CustomOutputReassemblyResult:
+    _require_single_document(xray)
     workflow = _workflow_metadata(workflow_extract)
     routes = workflow.get("output_routes") if workflow else None
     if not isinstance(routes, list):

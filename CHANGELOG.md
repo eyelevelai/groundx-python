@@ -13,6 +13,9 @@ Hand-written SDK surface changes. Generated releases are produced from
 
 ### Added
 
+- Use `XRayDocument.select(first_page)` to process one document in a split PDF.
+  Single-document extraction helpers reject combined X-Rays.
+
 - Optional extraction `upload.url_aliases` and `Upload.storage_key` resolve current
   and historical roots for the configured bucket. Image reads reuse the resolver;
   signed links and explicitly authenticated HTTP reads retain their own transport.
