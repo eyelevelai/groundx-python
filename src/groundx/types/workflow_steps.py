@@ -26,10 +26,7 @@ class WorkflowSteps(UniversalBaseModel):
     doc_classify: typing_extensions.Annotated[
         typing.Optional[WorkflowStep],
         FieldMetadata(alias="doc-classify"),
-        pydantic.Field(
-            alias="doc-classify",
-            description="Check a multi-page PDF for independent documents. Set all.prompt.request to enable this step.",
-        ),
+        pydantic.Field(alias="doc-classify", description="Check whether a PDF contains separate documents."),
     ] = None
     doc_keys: typing_extensions.Annotated[
         typing.Optional[WorkflowStep], FieldMetadata(alias="doc-keys"), pydantic.Field(alias="doc-keys")
@@ -37,10 +34,7 @@ class WorkflowSteps(UniversalBaseModel):
     doc_split: typing_extensions.Annotated[
         typing.Optional[WorkflowStep],
         FieldMetadata(alias="doc-split"),
-        pydantic.Field(
-            alias="doc-split",
-            description="Locate and process separate documents after a positive classification. Set all.prompt.request and the required all.when condition.",
-        ),
+        pydantic.Field(alias="doc-split", description='Find and separate documents when doc-classify returns "yes".'),
     ] = None
     doc_summary: typing_extensions.Annotated[
         typing.Optional[WorkflowStep], FieldMetadata(alias="doc-summary"), pydantic.Field(alias="doc-summary")

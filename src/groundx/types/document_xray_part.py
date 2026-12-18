@@ -11,31 +11,26 @@ from .custom_workflow_output_map import CustomWorkflowOutputMap
 
 class DocumentXrayPart(UniversalBaseModel):
     """
-    One document in a combined PDF, with its own summary and workflow outputs.
+    One document in a split PDF.
     """
 
     first_page: typing_extensions.Annotated[
         int,
         FieldMetadata(alias="firstPage"),
-        pydantic.Field(alias="firstPage", description="First page in the original PDF, counting from 1."),
+        pydantic.Field(alias="firstPage", description="Start page in the original PDF (1-based)."),
     ]
     last_page: typing_extensions.Annotated[
-        int,
-        FieldMetadata(alias="lastPage"),
-        pydantic.Field(alias="lastPage", description="Last page in the original PDF, inclusive."),
+        int, FieldMetadata(alias="lastPage"), pydantic.Field(alias="lastPage", description="Last page, inclusive.")
     ]
     first_chunk: typing_extensions.Annotated[
         int,
         FieldMetadata(alias="firstChunk"),
-        pydantic.Field(
-            alias="firstChunk",
-            description="Zero-based index of the first entry in the top-level chunks array for this document.",
-        ),
+        pydantic.Field(alias="firstChunk", description="Zero-based index in the top-level chunks array."),
     ]
     chunk_count: typing_extensions.Annotated[
         int,
         FieldMetadata(alias="chunkCount"),
-        pydantic.Field(alias="chunkCount", description="Number of consecutive top-level chunks for this document."),
+        pydantic.Field(alias="chunkCount", description="Number of consecutive chunks."),
     ]
     file_summary: typing_extensions.Annotated[
         typing.Optional[str], FieldMetadata(alias="fileSummary"), pydantic.Field(alias="fileSummary")

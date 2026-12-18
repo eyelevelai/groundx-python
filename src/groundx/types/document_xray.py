@@ -31,10 +31,7 @@ class DocumentXray(UniversalBaseModel):
     document_parts: typing_extensions.Annotated[
         typing.Optional[typing.List[DocumentXrayPart]],
         FieldMetadata(alias="documentParts"),
-        pydantic.Field(
-            alias="documentParts",
-            description="Present only for a confirmed split. Lists documents in page order and excludes any shared cover pages.",
-        ),
+        pydantic.Field(alias="documentParts", description="Split documents in page order, excluding shared covers."),
     ] = None
 
     if IS_PYDANTIC_V2:

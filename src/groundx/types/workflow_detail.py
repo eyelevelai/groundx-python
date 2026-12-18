@@ -26,8 +26,7 @@ class WorkflowDetail(UniversalBaseModel):
         typing.Optional[int],
         FieldMetadata(alias="metadataVersion"),
         pydantic.Field(
-            alias="metadataVersion",
-            description="Compiled workflow contract version. Version 2 supports conditions and inputs from earlier steps.",
+            alias="metadataVersion", description="Version 2 supports conditions and inputs from earlier steps."
         ),
     ] = None
     chunk_strategy: typing_extensions.Annotated[

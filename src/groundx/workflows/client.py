@@ -85,7 +85,7 @@ class WorkflowsClient:
         Parameters
         ----------
         metadata_version : typing.Optional[int]
-            Omit for YAML or fixed steps alone. GroundX selects version 2 for doc-split. Compiled extraction definitions using earlier results require version 2.
+            Omit for YAML or fixed steps alone. GroundX sets version 2 for doc-split. Compiled workflows using earlier results require version 2.
 
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
@@ -93,7 +93,7 @@ class WorkflowsClient:
             The name of the workflow being created.
 
         yaml : typing.Optional[str]
-            Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names. For PDFs, workflow.steps can include doc-classify alone or with doc-split. Both are off by default and require all.prompt.request. Set doc-split.all.when to {source: doc-classify, field: combined, equals: "yes"}. GroundX selects metadata version 2 for this condition.
+            Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names. In workflow.steps, doc-classify and doc-split are optional. Each needs all.prompt.request. To split, set doc-split.all.when to {source: doc-classify, field: combined, equals: "yes"}.
 
         extract : typing.Optional[typing.Dict[str, typing.Any]]
             Extract agent definitions.
@@ -168,7 +168,7 @@ class WorkflowsClient:
         Parameters
         ----------
         metadata_version : typing.Optional[int]
-            Omit for YAML or fixed steps alone. GroundX selects version 2 for doc-split. Compiled extraction definitions using earlier results require version 2.
+            Omit for YAML or fixed steps alone. GroundX sets version 2 for doc-split. Compiled workflows using earlier results require version 2.
 
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
@@ -176,7 +176,7 @@ class WorkflowsClient:
             The name of the workflow being created.
 
         yaml : typing.Optional[str]
-            Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names. For PDFs, workflow.steps can include doc-classify alone or with doc-split. Both are off by default and require all.prompt.request. Set doc-split.all.when to {source: doc-classify, field: combined, equals: "yes"}. GroundX selects metadata version 2 for this condition.
+            Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names. In workflow.steps, doc-classify and doc-split are optional. Each needs all.prompt.request. To split, set doc-split.all.when to {source: doc-classify, field: combined, equals: "yes"}.
 
         extract : typing.Optional[typing.Dict[str, typing.Any]]
             Extract agent definitions.
@@ -456,7 +456,7 @@ class WorkflowsClient:
             The workflowId of the workflow being updated.
 
         metadata_version : typing.Optional[int]
-            Omit for YAML or fixed steps alone. GroundX selects version 2 for doc-split. Compiled extraction definitions using earlier results require version 2.
+            Omit for YAML or fixed steps alone. GroundX sets version 2 for doc-split. Compiled workflows using earlier results require version 2.
 
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
@@ -464,7 +464,7 @@ class WorkflowsClient:
             The name of the workflow being created.
 
         yaml : typing.Optional[str]
-            Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names. For PDFs, workflow.steps can include doc-classify alone or with doc-split. Both are off by default and require all.prompt.request. Set doc-split.all.when to {source: doc-classify, field: combined, equals: "yes"}. GroundX selects metadata version 2 for this condition.
+            Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names. In workflow.steps, doc-classify and doc-split are optional. Each needs all.prompt.request. To split, set doc-split.all.when to {source: doc-classify, field: combined, equals: "yes"}.
 
         extract : typing.Optional[typing.Dict[str, typing.Any]]
             Extract agent definitions.
@@ -623,7 +623,7 @@ class AsyncWorkflowsClient:
         Parameters
         ----------
         metadata_version : typing.Optional[int]
-            Omit for YAML or fixed steps alone. GroundX selects version 2 for doc-split. Compiled extraction definitions using earlier results require version 2.
+            Omit for YAML or fixed steps alone. GroundX sets version 2 for doc-split. Compiled workflows using earlier results require version 2.
 
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
@@ -631,7 +631,7 @@ class AsyncWorkflowsClient:
             The name of the workflow being created.
 
         yaml : typing.Optional[str]
-            Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names. For PDFs, workflow.steps can include doc-classify alone or with doc-split. Both are off by default and require all.prompt.request. Set doc-split.all.when to {source: doc-classify, field: combined, equals: "yes"}. GroundX selects metadata version 2 for this condition.
+            Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names. In workflow.steps, doc-classify and doc-split are optional. Each needs all.prompt.request. To split, set doc-split.all.when to {source: doc-classify, field: combined, equals: "yes"}.
 
         extract : typing.Optional[typing.Dict[str, typing.Any]]
             Extract agent definitions.
@@ -714,7 +714,7 @@ class AsyncWorkflowsClient:
         Parameters
         ----------
         metadata_version : typing.Optional[int]
-            Omit for YAML or fixed steps alone. GroundX selects version 2 for doc-split. Compiled extraction definitions using earlier results require version 2.
+            Omit for YAML or fixed steps alone. GroundX sets version 2 for doc-split. Compiled workflows using earlier results require version 2.
 
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
@@ -722,7 +722,7 @@ class AsyncWorkflowsClient:
             The name of the workflow being created.
 
         yaml : typing.Optional[str]
-            Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names. For PDFs, workflow.steps can include doc-classify alone or with doc-split. Both are off by default and require all.prompt.request. Set doc-split.all.when to {source: doc-classify, field: combined, equals: "yes"}. GroundX selects metadata version 2 for this condition.
+            Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names. In workflow.steps, doc-classify and doc-split are optional. Each needs all.prompt.request. To split, set doc-split.all.when to {source: doc-classify, field: combined, equals: "yes"}.
 
         extract : typing.Optional[typing.Dict[str, typing.Any]]
             Extract agent definitions.
@@ -1060,7 +1060,7 @@ class AsyncWorkflowsClient:
             The workflowId of the workflow being updated.
 
         metadata_version : typing.Optional[int]
-            Omit for YAML or fixed steps alone. GroundX selects version 2 for doc-split. Compiled extraction definitions using earlier results require version 2.
+            Omit for YAML or fixed steps alone. GroundX sets version 2 for doc-split. Compiled workflows using earlier results require version 2.
 
         chunk_strategy : typing.Optional[WorkflowRequestChunkStrategy]
 
@@ -1068,7 +1068,7 @@ class AsyncWorkflowsClient:
             The name of the workflow being created.
 
         yaml : typing.Optional[str]
-            Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names. For PDFs, workflow.steps can include doc-classify alone or with doc-split. Both are off by default and require all.prompt.request. Set doc-split.all.when to {source: doc-classify, field: combined, equals: "yes"}. GroundX selects metadata version 2 for this condition.
+            Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names. In workflow.steps, doc-classify and doc-split are optional. Each needs all.prompt.request. To split, set doc-split.all.when to {source: doc-classify, field: combined, equals: "yes"}.
 
         extract : typing.Optional[typing.Dict[str, typing.Any]]
             Extract agent definitions.
