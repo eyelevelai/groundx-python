@@ -13,9 +13,8 @@ Hand-written SDK surface changes. Generated releases are produced from
 
 ### Added
 
-- Optional PDF workflow steps and `XRayDocument.select(first_page)`. Single-document
-  extraction helpers reject combined X-Rays to keep results separate.
-  Use `documents.get_extract()` for the ordered results.
+- Use `XRayDocument.select(first_page)` to process one document in a split PDF.
+  Single-document extraction helpers reject combined X-Rays.
 
 - Optional extraction `upload.url_aliases` and `Upload.storage_key` resolve current
   and historical roots for the configured bucket. Image reads reuse the resolver;

@@ -6,8 +6,8 @@ The API already returns extraction objects and arrays. The optional Python extra
 
 ## What Changes
 
-- Consume Fern's optional `doc-classify`, `doc-split` and `documentParts` fields. Keep YAML submission, workflow compilation ownership and the `documents.get_extract()` return type unchanged.
-- Use Fern's DocumentXrayPart on XRayDocument. Validate the ranges once and select each document by first page. Reject a combined parent at the two single-document loaders before collecting candidates. Point callers to the saved server result.
+- Leave public workflow and X-Ray models to [Fern](https://github.com/eyelevelai/eyelevel-fern-config/pull/104). Keep YAML submission, workflow compilation ownership and the `documents.get_extract()` return type unchanged.
+- Read `documentParts` alongside `documentPages` in stored X-Ray files. Validate the ranges once and select each document by first page. Reject a combined parent at the two single-document loaders before collecting candidates. Point callers to the saved server result.
 - Extend the existing SDK examples and regression tests. No local split or additional API method.
 
 ## Capabilities

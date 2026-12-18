@@ -601,11 +601,7 @@ def test_load_definition_from_workflow_preserves_top_level_workflow_fields() -> 
 
 
 def test_load_definition_from_workflow_requires_extract() -> None:
-    response = WorkflowResponse(
-        workflow=WorkflowDetail(
-            workflow_id="workflow-1", name="workflow name", steps=WorkflowSteps(doc_classify=WorkflowStep())
-        )
-    )
+    response = WorkflowResponse(workflow=WorkflowDetail(workflow_id="workflow-1", name="workflow name"))
 
     with pytest.raises(ValueError, match="workflow-1"):
         _client(RecordingWorkflows(response)).load_extraction_definition_from_workflow("workflow-1")
@@ -809,7 +805,7 @@ def test_persisted_workflow_result_rules_survive_compatibility_readback() -> Non
     assert definition.steps == workflow["steps"]
 
 
-def test_pdf_workflow_readback_preserves_typed_and_embedded_steps() -> None:
+def test_pdf_workflow_readback_preserves_top_level_and_embedded_steps() -> None:
     extract: typing.Dict[str, typing.Any] = copy.deepcopy(EXECUTION_ONLY_EXTRACT)
     extract["workflow"].update(metadata_version=2, schema_hash="server-hash", steps=PDF_STEPS)
     detail = {"workflowId": "workflow-1", "metadataVersion": 2, "extract": extract}
@@ -825,8 +821,5 @@ def test_pdf_workflow_readback_preserves_typed_and_embedded_steps() -> None:
     for step in typed.values():
         prompt = step["all"]["prompt"]
         prompt["request"] = {"long": prompt["request"]}
-    steps = read(typed)
-    assert steps["doc_classify"]["all_"]["prompt"]["request"] == {"long": "Classify"}
-    split = steps["doc_split"]["all_"]
-    assert split["when"] == PDF_STEPS["doc-split"]["all"]["when"]
-    assert split["engine"] == {"max_images": 10}
+    steps = WorkflowSteps.model_validate(read(typed))
+    assert steps.model_dump(by_alias=True, exclude_none=True) == typed

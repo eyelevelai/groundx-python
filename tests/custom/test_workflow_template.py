@@ -4,14 +4,7 @@ import typing
 import httpx
 
 from groundx import GroundX, WorkflowStep, WorkflowSteps
-from groundx.types import (
-    WorkflowDetail,
-    WorkflowPrompt,
-    WorkflowPromptGroup,
-    WorkflowRequest,
-    WorkflowResultCondition,
-    WorkflowStepConfig,
-)
+from groundx.types import WorkflowDetail, WorkflowRequest
 
 
 def _model_fields(model: typing.Type[typing.Any]) -> typing.Mapping[str, typing.Any]:
@@ -135,16 +128,16 @@ def test_workflow_template_is_declared_on_generated_models() -> None:
 
 
 def test_fixed_pdf_steps_round_trip_without_extraction() -> None:
-    classify = WorkflowStep(
-        all_=WorkflowStepConfig(prompt=WorkflowPromptGroup(request=WorkflowPrompt(prompt="Classify")))
-    )
-    condition = WorkflowResultCondition(source="doc-classify", field="combined", equals="yes")
-    split = WorkflowStep(
-        all_=WorkflowStepConfig(
-            prompt=WorkflowPromptGroup(request=WorkflowPrompt(prompt="Find starts")),
-            when=condition,
-        )
-    )
+    classify = {"doc-classify": {"all": {"prompt": {"request": {"prompt": "Classify"}}}}}
+    steps = {
+        **classify,
+        "doc-split": {
+            "all": {
+                "prompt": {"request": {"prompt": "Find starts"}},
+                "when": {"source": "doc-classify", "field": "combined", "equals": "yes"},
+            }
+        },
+    }
     captured: typing.List[typing.Dict[str, typing.Any]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -154,21 +147,9 @@ def test_fixed_pdf_steps_round_trip_without_extraction() -> None:
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as httpx_client:
         client = GroundX(api_key="test-key", base_url="https://api.test", httpx_client=httpx_client)
-        created = client.workflows.create(name="PDF", steps=WorkflowSteps(doc_classify=classify, doc_split=split))
-        updated = client.workflows.update("workflow-1", steps=WorkflowSteps(doc_classify=classify))
+        created = client.workflows.create(name="PDF", steps=WorkflowSteps.model_validate(steps))
+        updated = client.workflows.update("workflow-1", steps=WorkflowSteps.model_validate(classify))
 
-    classify_wire = {"all": {"prompt": {"request": {"prompt": "Classify"}}}}
-    split_wire = {
-        "all": {
-            "prompt": {"request": {"prompt": "Find starts"}},
-            "when": {"source": "doc-classify", "field": "combined", "equals": "yes"},
-        }
-    }
-    assert captured == [
-        {"name": "PDF", "steps": {"doc-classify": classify_wire, "doc-split": split_wire}},
-        {"steps": {"doc-classify": classify_wire}},
-    ]
-    assert created.workflow.steps and created.workflow.steps.doc_split and created.workflow.steps.doc_split.all_
-    assert created.workflow.steps.doc_split.all_.when == condition
-    assert updated.workflow.steps and updated.workflow.steps.doc_classify == classify
-    assert updated.workflow.steps.doc_split is None
+    assert captured == [{"name": "PDF", "steps": steps}, {"steps": classify}]
+    assert created.workflow.model_dump(by_alias=True, exclude_none=True)["steps"] == steps
+    assert updated.workflow.model_dump(by_alias=True, exclude_none=True)["steps"] == classify

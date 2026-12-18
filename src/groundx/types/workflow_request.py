@@ -21,7 +21,7 @@ class WorkflowRequest(UniversalBaseModel):
         FieldMetadata(alias="metadataVersion"),
         pydantic.Field(
             alias="metadataVersion",
-            description="Omit for YAML or fixed steps alone. GroundX sets version 2 for doc-split. Compiled workflows using earlier results require version 2.",
+            description="Compiled workflow contract version. Structured writes using earlier results require version 2. For YAML, omit this field and the server selects the version.",
         ),
     ] = None
     chunk_strategy: typing_extensions.Annotated[
@@ -36,7 +36,7 @@ class WorkflowRequest(UniversalBaseModel):
 
     yaml: typing.Optional[str] = pydantic.Field(default=None)
     """
-    Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names. In workflow.steps, doc-classify and doc-split are optional. Each needs all.prompt.request. To split, set doc-split.all.when to {source: doc-classify, field: combined, equals: "yes"}.
+    Workflow YAML. GroundX validates it and creates the workflow settings. When yaml is supplied, omit extract, customSteps, outputRoutes, leafFields, and steps. A v1 workflow declares extraction_policy_version, workflow.custom_steps, workflow.agent_chain, a workflow_step and role for each group, and a workflow_output_key for each routed field. repeats: true declares an array of records; unique_attrs names fields used to identify the same record. For related lists, match_attrs names the shared fields and passthrough.from names the parent group. String matching ignores capitalization and surrounding whitespace. Blank or missing values do not match. When several parents match, GroundX uses the first. Group names and workflow_output_key values become output names.
     """
 
     extract: typing.Optional[typing.Dict[str, typing.Any]] = pydantic.Field(default=None)

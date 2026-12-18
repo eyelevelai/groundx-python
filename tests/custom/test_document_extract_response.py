@@ -19,7 +19,8 @@ EXTRACTION_RESULTS = [
             {"statement": {"id": "123"}, "charges": [{"amount": 12}]},
         ],
         id="combined-pdf",
-    ),    pytest.param(
+    ),
+    pytest.param(
         [{"amount": "12.30", "missing": None}, {"amount": -2.5, "details": {"printed": True}}],
         id="rows",
     ),
@@ -106,8 +107,4 @@ def test_get_xray_preserves_document_ranges() -> None:
         client = GroundX(api_key="test-key", base_url="https://api.test", httpx_client=httpx_client)
         xray = client.documents.get_xray(document_id="document-1")
 
-    assert xray.document_parts is not None
-    assert [(p.first_page, p.last_page, p.first_chunk, p.chunk_count) for p in xray.document_parts] == [
-        (2, 3, 1, 4),
-        (4, 6, 5, 3),
-    ]
+    assert xray.model_dump(by_alias=True, exclude_none=True)["documentParts"] == parts

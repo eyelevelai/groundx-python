@@ -3,7 +3,6 @@ import typing
 from pathlib import Path
 
 import requests
-from ...types.document_xray_part import DocumentXrayPart
 from ..services.http import bounded_file_get, redacted_file_url
 from ..services.upload import (
     OBJECT_STORE_CONNECT_TIMEOUT_SECONDS,
@@ -167,11 +166,21 @@ class DocumentPage(BaseModel):
         return page_dict
 
 
+class DocumentPart(BaseModel):
+    first_page: int = Field(alias="firstPage", ge=1)
+    last_page: int = Field(alias="lastPage", ge=1)
+    first_chunk: int = Field(alias="firstChunk", ge=0)
+    chunk_count: int = Field(alias="chunkCount", ge=1)
+    file_summary: typing.Optional[str] = Field(None, alias="fileSummary")
+    file_keywords: typing.Optional[str] = Field(None, alias="fileKeywords")
+    custom_document_outputs: typing.Optional[typing.Dict[str, typing.Any]] = Field(None, alias="customDocumentOutputs")
+
+
 class XRayDocument(BaseModel):
     chunks: typing.List[Chunk]
     customDocumentOutputs: typing.Optional[typing.Dict[str, typing.Any]] = None
     documentPages: Annotated[typing.List[DocumentPage], Field(default_factory=list)]
-    documentParts: typing.Optional[typing.List[DocumentXrayPart]] = None
+    documentParts: typing.Optional[typing.List[DocumentPart]] = None
     sourceUrl: str
     fileKeywords: typing.Optional[str] = None
     fileName: typing.Optional[str] = None
@@ -194,8 +203,6 @@ class XRayDocument(BaseModel):
         if len(parts) < 2:
             raise ValueError("a combined X-Ray needs at least two documents")
         page, chunk = parts[0].first_page, parts[0].first_chunk
-        if page < 1 or chunk < 0:
-            raise ValueError("invalid first document offset")
         if page == 1 and chunk != 0:
             raise ValueError("unexpected chunks before first document")
         if any(p.pageNumber != i for i, p in enumerate(self.documentPages, 1)):
@@ -203,7 +210,7 @@ class XRayDocument(BaseModel):
         if any(n >= page for c in self.chunks[:chunk] for n in c.pageNumbers):
             raise ValueError("cover includes document chunks")
         for part in parts:
-            if page != part.first_page or chunk != part.first_chunk or part.last_page < page or part.chunk_count < 1:
+            if page != part.first_page or chunk != part.first_chunk or part.last_page < page:
                 raise ValueError("noncontiguous document parts")
             end = chunk + part.chunk_count
             if any(not page <= n <= part.last_page for c in self.chunks[chunk:end] for n in c.pageNumbers):
@@ -213,7 +220,7 @@ class XRayDocument(BaseModel):
             raise ValueError("incomplete document parts")
         return self
 
-    def for_part(self, part: DocumentXrayPart) -> "XRayDocument":
+    def for_part(self, part: DocumentPart) -> "XRayDocument":
         return self.model_copy(
             update={
                 "documentParts": None,

@@ -52,7 +52,6 @@ if typing.TYPE_CHECKING:
     from .document_xray import DocumentXray
     from .document_xray_chunk import DocumentXrayChunk
     from .document_xray_page import DocumentXrayPage
-    from .document_xray_part import DocumentXrayPart
     from .effective_policy import EffectivePolicy
     from .effective_policy_mode import EffectivePolicyMode
     from .extraction_provenance import ExtractionProvenance
@@ -171,7 +170,6 @@ _dynamic_imports: typing.Dict[str, str] = {
     "DocumentXray": ".document_xray",
     "DocumentXrayChunk": ".document_xray_chunk",
     "DocumentXrayPage": ".document_xray_page",
-    "DocumentXrayPart": ".document_xray_part",
     "EffectivePolicy": ".effective_policy",
     "EffectivePolicyMode": ".effective_policy_mode",
     "ExtractionProvenance": ".extraction_provenance",
@@ -314,7 +312,6 @@ __all__ = [
     "DocumentXray",
     "DocumentXrayChunk",
     "DocumentXrayPage",
-    "DocumentXrayPart",
     "EffectivePolicy",
     "EffectivePolicyMode",
     "ExtractionProvenance",
