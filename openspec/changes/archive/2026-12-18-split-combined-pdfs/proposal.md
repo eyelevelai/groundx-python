@@ -23,6 +23,6 @@ None.
 
 ## Impact
 
-Additive minor release. The new `ValueError` applies only to the new split-parent input. Existing documents retain their behavior. [Design](design.md) and [tasks](tasks.md) distinguish preserved paths from Fern generation.
+Python 4.2.3 raises `ValueError` when a single-document helper receives a combined X-Ray. Existing documents retain their behavior. [Design](design.md) and [tasks](tasks.md) distinguish preserved paths from Fern generation.
 
-Coordinate `split-combined-pdfs` with `eyelevel-fern-config`, Cashbot, Studio Harness and Extraction Agents. Direct SDK users and Harness need the regenerated version for typed fields. Extraction Agents needs the new SDK before deployment. No open design questions.
+The generated workflow and X-Ray types ship in 4.2.3. Extraction Agents uses this version to read saved ranges. Cashbot controls whether a workflow splits PDFs.
