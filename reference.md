@@ -399,6 +399,7 @@ lookup all documents across all resources which are currently on GroundX
 ```python
 from groundx import GroundX
 from groundx.environment import GroundXEnvironment
+import datetime
 
 client = GroundX(
     api_key="<value>",
@@ -411,6 +412,8 @@ client.documents.list(
     sort="name",
     sort_order="asc",
     status="queued",
+    start_time=datetime.datetime.fromisoformat("2024-01-15T09:30:00+00:00"),
+    end_time=datetime.datetime.fromisoformat("2024-01-15T09:30:00+00:00"),
     next_token="nextToken",
 )
 
@@ -468,7 +471,23 @@ client.documents.list(
 <dl>
 <dd>
 
-**next_token:** `typing.Optional[str]` — Pass nextToken from the previous response to get the next page of up to n documents.
+**start_time:** `typing.Optional[datetime.datetime]` — Return only documents created at or after this time (inclusive).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**end_time:** `typing.Optional[datetime.datetime]` — Return only documents created before this time (exclusive).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**next_token:** `typing.Optional[str]` — Pass nextToken from the previous response to get the next page of up to n documents. The page keeps the startTime and endTime range of the first request.
     
 </dd>
 </dl>
@@ -831,6 +850,7 @@ lookup the document(s) associated with a processId, bucketId, or groupId.
 ```python
 from groundx import GroundX
 from groundx.environment import GroundXEnvironment
+import datetime
 
 client = GroundX(
     api_key="<value>",
@@ -844,6 +864,8 @@ client.documents.lookup(
     sort="name",
     sort_order="asc",
     status="queued",
+    start_time=datetime.datetime.fromisoformat("2024-01-15T09:30:00+00:00"),
+    end_time=datetime.datetime.fromisoformat("2024-01-15T09:30:00+00:00"),
     next_token="nextToken",
 )
 
@@ -909,7 +931,23 @@ client.documents.lookup(
 <dl>
 <dd>
 
-**next_token:** `typing.Optional[str]` — Pass nextToken from the previous response to get the next page of up to n documents.
+**start_time:** `typing.Optional[datetime.datetime]` — Return only documents created at or after this time (inclusive).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**end_time:** `typing.Optional[datetime.datetime]` — Return only documents created before this time (exclusive).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**next_token:** `typing.Optional[str]` — Pass nextToken from the previous response to get the next page of up to n documents. The page keeps the startTime and endTime range of the first request.
     
 </dd>
 </dl>
@@ -1160,7 +1198,7 @@ client.documents.retry_failed_stage(
 <dl>
 <dd>
 
-Look up extractions for an existing document by documentId.
+Get extracted data by document ID. Split PDFs return one object per document in page order. Check documentParts in X-Ray to confirm a split.
 </dd>
 </dl>
 </dd>
@@ -1323,6 +1361,7 @@ Get a list of ingest process requests, sorted from most recent to least.
 ```python
 from groundx import GroundX
 from groundx.environment import GroundXEnvironment
+import datetime
 
 client = GroundX(
     api_key="<value>",
@@ -1332,6 +1371,8 @@ client = GroundX(
 client.documents.get_processes(
     n=1,
     status="queued",
+    start_time=datetime.datetime.fromisoformat("2024-01-15T09:30:00+00:00"),
+    end_time=datetime.datetime.fromisoformat("2024-01-15T09:30:00+00:00"),
 )
 
 ```
@@ -1357,6 +1398,22 @@ client.documents.get_processes(
 <dd>
 
 **status:** `typing.Optional[ProcessingStatus]` — Return only processes with this status.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**start_time:** `typing.Optional[datetime.datetime]` — Return only processes created at or after this time (inclusive).
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**end_time:** `typing.Optional[datetime.datetime]` — Return only processes created before this time (exclusive).
     
 </dd>
 </dl>

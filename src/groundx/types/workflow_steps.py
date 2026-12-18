@@ -23,8 +23,18 @@ class WorkflowSteps(UniversalBaseModel):
     chunk_summary: typing_extensions.Annotated[
         typing.Optional[WorkflowStep], FieldMetadata(alias="chunk-summary"), pydantic.Field(alias="chunk-summary")
     ] = None
+    doc_classify: typing_extensions.Annotated[
+        typing.Optional[WorkflowStep],
+        FieldMetadata(alias="doc-classify"),
+        pydantic.Field(alias="doc-classify", description="Check whether a PDF contains separate documents."),
+    ] = None
     doc_keys: typing_extensions.Annotated[
         typing.Optional[WorkflowStep], FieldMetadata(alias="doc-keys"), pydantic.Field(alias="doc-keys")
+    ] = None
+    doc_split: typing_extensions.Annotated[
+        typing.Optional[WorkflowStep],
+        FieldMetadata(alias="doc-split"),
+        pydantic.Field(alias="doc-split", description='Find and separate documents when doc-classify returns "yes".'),
     ] = None
     doc_summary: typing_extensions.Annotated[
         typing.Optional[WorkflowStep], FieldMetadata(alias="doc-summary"), pydantic.Field(alias="doc-summary")
