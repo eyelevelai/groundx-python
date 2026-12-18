@@ -91,7 +91,7 @@ Call `client.documents.get_extract(document_id)` once. A split PDF returns
 an array in page order. Other workflows can return rows, so check
 `documentParts` in X-Ray to confirm a split.
 
-For local extraction, call `xray.select(first_page)` on a downloaded
+For local extraction with SDK 4.2.3 or later, call `xray.select(first_page)` on a downloaded
 `XRayDocument` before calling `Document.load_xray` or reassembling custom
 outputs. These helpers reject a combined X-Ray. `XRayDocument.get_extract()`
 returns diagnostic data.
