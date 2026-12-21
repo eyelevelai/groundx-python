@@ -249,11 +249,12 @@ class DocumentsClient:
         status: typing.Optional[ProcessingStatus] = None,
         start_time: typing.Optional[dt.datetime] = None,
         end_time: typing.Optional[dt.datetime] = None,
+        document_ids: typing.Optional[typing.Union[str, typing.Sequence[str]]] = None,
         next_token: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> DocumentListResponse:
         """
-        lookup all documents across all resources which are currently on GroundX
+        List documents across all buckets in your account.
 
         Parameters
         ----------
@@ -278,8 +279,11 @@ class DocumentsClient:
         end_time : typing.Optional[dt.datetime]
             Return only documents created before this time (exclusive).
 
+        document_ids : typing.Optional[typing.Union[str, typing.Sequence[str]]]
+            Filter by 1 to 100 comma-separated document UUIDs. Missing or inaccessible documents are skipped.
+
         next_token : typing.Optional[str]
-            Pass nextToken from the previous response to get the next page of up to n documents. The page keeps the startTime and endTime range of the first request.
+            Pass the token from the previous response to get the next page with the same filters.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -310,6 +314,7 @@ class DocumentsClient:
             end_time=datetime.datetime.fromisoformat(
                 "2024-01-15 09:30:00+00:00",
             ),
+            document_ids=["documentIds"],
             next_token="nextToken",
         )
         """
@@ -321,6 +326,7 @@ class DocumentsClient:
             status=status,
             start_time=start_time,
             end_time=end_time,
+            document_ids=document_ids,
             next_token=next_token,
             request_options=request_options,
         )
@@ -1104,11 +1110,12 @@ class AsyncDocumentsClient:
         status: typing.Optional[ProcessingStatus] = None,
         start_time: typing.Optional[dt.datetime] = None,
         end_time: typing.Optional[dt.datetime] = None,
+        document_ids: typing.Optional[typing.Union[str, typing.Sequence[str]]] = None,
         next_token: typing.Optional[str] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> DocumentListResponse:
         """
-        lookup all documents across all resources which are currently on GroundX
+        List documents across all buckets in your account.
 
         Parameters
         ----------
@@ -1133,8 +1140,11 @@ class AsyncDocumentsClient:
         end_time : typing.Optional[dt.datetime]
             Return only documents created before this time (exclusive).
 
+        document_ids : typing.Optional[typing.Union[str, typing.Sequence[str]]]
+            Filter by 1 to 100 comma-separated document UUIDs. Missing or inaccessible documents are skipped.
+
         next_token : typing.Optional[str]
-            Pass nextToken from the previous response to get the next page of up to n documents. The page keeps the startTime and endTime range of the first request.
+            Pass the token from the previous response to get the next page with the same filters.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1169,6 +1179,7 @@ class AsyncDocumentsClient:
                 end_time=datetime.datetime.fromisoformat(
                     "2024-01-15 09:30:00+00:00",
                 ),
+                document_ids=["documentIds"],
                 next_token="nextToken",
             )
 
@@ -1183,6 +1194,7 @@ class AsyncDocumentsClient:
             status=status,
             start_time=start_time,
             end_time=end_time,
+            document_ids=document_ids,
             next_token=next_token,
             request_options=request_options,
         )

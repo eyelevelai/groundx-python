@@ -382,7 +382,7 @@ client.documents.crawl_website(
 <dl>
 <dd>
 
-lookup all documents across all resources which are currently on GroundX
+List documents across all buckets in your account.
 </dd>
 </dl>
 </dd>
@@ -414,6 +414,9 @@ client.documents.list(
     status="queued",
     start_time=datetime.datetime.fromisoformat("2024-01-15T09:30:00+00:00"),
     end_time=datetime.datetime.fromisoformat("2024-01-15T09:30:00+00:00"),
+    document_ids=[
+        "documentIds"
+    ],
     next_token="nextToken",
 )
 
@@ -487,7 +490,15 @@ client.documents.list(
 <dl>
 <dd>
 
-**next_token:** `typing.Optional[str]` — Pass nextToken from the previous response to get the next page of up to n documents. The page keeps the startTime and endTime range of the first request.
+**document_ids:** `typing.Optional[typing.Union[typing.Optional[str], typing.Sequence[typing.Optional[str]]]]` — Filter by 1 to 100 comma-separated document UUIDs. Missing or inaccessible documents are skipped.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**next_token:** `typing.Optional[str]` — Pass the token from the previous response to get the next page with the same filters.
     
 </dd>
 </dl>
