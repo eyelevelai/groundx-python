@@ -10,7 +10,9 @@ import typing
 import httpx
 import pytest
 
-from groundx import GroundX
+from groundx import AsyncGroundX, GroundX
+from groundx.core.api_error import ApiError
+from groundx.core.request_options import RequestOptions
 
 CUSTOM_WORKFLOW_YAML = """
 extraction_policy_version: v1
@@ -174,3 +176,41 @@ def test_create_extraction_workflow_sends_only_authored_yaml() -> None:
         "name": "statement extraction",
         "yaml": CUSTOM_WORKFLOW_YAML,
     }
+
+
+@pytest.mark.parametrize("use_async", [False, True])
+async def test_workflow_get_returns_authored_yaml_and_preserves_json_and_errors(use_async: bool) -> None:
+    source = "# Original café prompt\r\n" + CUSTOM_WORKFLOW_YAML
+    calls = []
+    options: RequestOptions = {"additional_headers": {"X-Test": "forwarded"}}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.params.get("format"))
+        if request.url.path.endswith("/missing"):
+            return httpx.Response(404, json={"message": "No workflow"})
+        if request.url.params.get("format") == "yaml":
+            assert request.headers["X-Test"] == "forwarded"
+            return httpx.Response(
+                200, content=source.encode(), headers={"Content-Type": "application/x-yaml; charset=utf-8"}
+            )
+        return httpx.Response(200, json={"workflow": {"name": "invoice"}})
+
+    transport = httpx.MockTransport(handler)
+    if use_async:
+        async with httpx.AsyncClient(transport=transport) as http:
+            client = AsyncGroundX(api_key="test", httpx_client=http)
+            assert (await client.workflows.get("invoice")).workflow.name == "invoice"
+            assert await client.workflows.get("invoice", format="yaml", request_options=options) == source
+            with pytest.raises(ApiError) as error:
+                await client.workflows.get("missing", format="yaml")
+    else:
+        with httpx.Client(transport=transport) as sync_http:
+            sync = GroundX(api_key="test", httpx_client=sync_http)
+            assert sync.workflows.get("invoice", format="json").workflow.name == "invoice"
+            assert sync.workflows.get("invoice", format="yaml", request_options=options) == source
+            with pytest.raises(ApiError) as error:
+                sync.workflows.get("missing", format="yaml")
+
+    assert error.value.status_code == 404
+    assert error.value.body == {"message": "No workflow"}
+    assert calls == [None if use_async else "json", "yaml", "yaml"]

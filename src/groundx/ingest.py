@@ -2,10 +2,14 @@ import os
 import time
 import typing
 from pathlib import Path
+from typing import Literal, overload
 from urllib.parse import urlparse, urlunparse
 
+import httpx
 import requests
 from .client import AsyncGroundXBase, GroundXBase
+from .core.api_error import ApiError
+from .core.jsonable_encoder import encode_path_param
 from .core.request_options import RequestOptions
 from .csv_splitter import CSVSplitter
 from .types.document import Document
@@ -13,7 +17,11 @@ from .types.file_access_policy import FileAccessPolicy
 from .types.ingest_remote_document import IngestRemoteDocument
 from .types.ingest_response import IngestResponse
 from .types.ingest_status import IngestStatus
+from .types.workflow_response import WorkflowResponse
+from .workflows.client import AsyncWorkflowsClient, WorkflowsClient
+from .workflows.types import WorkflowsGetRequestFormat, WorkflowsGetRequestId
 from tqdm import tqdm
+from typing_extensions import Unpack
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -323,7 +331,101 @@ def split_doc(file: Path) -> typing.List[Path]:
     return []
 
 
+class _GetOptions(typing.TypedDict, total=False):
+    metadata_only: bool | None
+    request_options: RequestOptions | None
+
+
+def _workflow_yaml(response: httpx.Response) -> str:
+    media_type = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    if response.status_code == 200 and media_type in ("application/yaml", "application/x-yaml"):
+        return response.text
+    try:
+        body = response.json()
+    except ValueError:
+        body = response.text
+    raise ApiError(status_code=response.status_code, headers=dict(response.headers), body=body)
+
+
+class _WorkflowsClient(WorkflowsClient):
+    # Fern declares WorkflowResponse even when the API returns YAML text.
+    @overload  # type: ignore[override]
+    def get(self, id: WorkflowsGetRequestId, *, format: Literal["yaml"], **opts: Unpack[_GetOptions]) -> str: ...
+
+    @overload
+    def get(
+        self, id: WorkflowsGetRequestId, *, format: Literal["json"] | None = None, **opts: Unpack[_GetOptions]
+    ) -> WorkflowResponse: ...
+
+    @overload
+    def get(
+        self, id: WorkflowsGetRequestId, *, format: WorkflowsGetRequestFormat, **opts: Unpack[_GetOptions]
+    ) -> WorkflowResponse | str: ...
+
+    def get(
+        self,
+        id: WorkflowsGetRequestId,
+        *,
+        format: WorkflowsGetRequestFormat | None = None,
+        metadata_only: bool | None = None,
+        request_options: RequestOptions | None = None,
+    ) -> WorkflowResponse | str:
+        """Return stored source text for format="yaml", or the workflow response for JSON."""
+        if format != "yaml":
+            return super().get(id, format=format, metadata_only=metadata_only, request_options=request_options)
+        response = self._raw_client._client_wrapper.httpx_client.request(
+            f"v1/workflow/{encode_path_param(id)}",
+            method="GET",
+            params={"format": format, "metadataOnly": metadata_only},
+            request_options=request_options,
+        )
+        return _workflow_yaml(response)
+
+
+class _AsyncWorkflowsClient(AsyncWorkflowsClient):
+    # Fern declares WorkflowResponse even when the API returns YAML text.
+    @overload  # type: ignore[override]
+    async def get(self, id: WorkflowsGetRequestId, *, format: Literal["yaml"], **opts: Unpack[_GetOptions]) -> str: ...
+
+    @overload
+    async def get(
+        self, id: WorkflowsGetRequestId, *, format: Literal["json"] | None = None, **opts: Unpack[_GetOptions]
+    ) -> WorkflowResponse: ...
+
+    @overload
+    async def get(
+        self, id: WorkflowsGetRequestId, *, format: WorkflowsGetRequestFormat, **opts: Unpack[_GetOptions]
+    ) -> WorkflowResponse | str: ...
+
+    async def get(
+        self,
+        id: WorkflowsGetRequestId,
+        *,
+        format: WorkflowsGetRequestFormat | None = None,
+        metadata_only: bool | None = None,
+        request_options: RequestOptions | None = None,
+    ) -> WorkflowResponse | str:
+        """Return stored source text for format="yaml", or the workflow response for JSON."""
+        if format != "yaml":
+            return await super().get(id, format=format, metadata_only=metadata_only, request_options=request_options)
+        response = await self._raw_client._client_wrapper.httpx_client.request(
+            f"v1/workflow/{encode_path_param(id)}",
+            method="GET",
+            params={"format": format, "metadataOnly": metadata_only},
+            request_options=request_options,
+        )
+        return _workflow_yaml(response)
+
+
 class GroundX(GroundXBase):
+    _workflows: typing.Optional[_WorkflowsClient]
+
+    @property
+    def workflows(self) -> _WorkflowsClient:
+        if self._workflows is None:
+            self._workflows = _WorkflowsClient(client_wrapper=self._client_wrapper)
+        return self._workflows
+
     def load_extraction_definition(
         self,
         *,
@@ -1117,6 +1219,14 @@ class GroundX(GroundXBase):
 
 
 class AsyncGroundX(AsyncGroundXBase):
+    _workflows: typing.Optional[_AsyncWorkflowsClient]
+
+    @property
+    def workflows(self) -> _AsyncWorkflowsClient:
+        if self._workflows is None:
+            self._workflows = _AsyncWorkflowsClient(client_wrapper=self._client_wrapper)
+        return self._workflows
+
     async def load_extraction_definition(
         self,
         *,
