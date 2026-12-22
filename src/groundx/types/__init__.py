@@ -111,6 +111,12 @@ if typing.TYPE_CHECKING:
     from .workflow_prompt import WorkflowPrompt
     from .workflow_prompt_group import WorkflowPromptGroup
     from .workflow_prompt_role import WorkflowPromptRole
+    from .workflow_replay_response import WorkflowReplayResponse
+    from .workflow_replay_result import WorkflowReplayResult
+    from .workflow_replay_result_explanations import WorkflowReplayResultExplanations
+    from .workflow_replay_result_outputs import WorkflowReplayResultOutputs
+    from .workflow_replay_result_status import WorkflowReplayResultStatus
+    from .workflow_replay_usage import WorkflowReplayUsage
     from .workflow_request import WorkflowRequest
     from .workflow_request_chunk_strategy import WorkflowRequestChunkStrategy
     from .workflow_request_section_strategy import WorkflowRequestSectionStrategy
@@ -230,6 +236,12 @@ _dynamic_imports: typing.Dict[str, str] = {
     "WorkflowPrompt": ".workflow_prompt",
     "WorkflowPromptGroup": ".workflow_prompt_group",
     "WorkflowPromptRole": ".workflow_prompt_role",
+    "WorkflowReplayResponse": ".workflow_replay_response",
+    "WorkflowReplayResult": ".workflow_replay_result",
+    "WorkflowReplayResultExplanations": ".workflow_replay_result_explanations",
+    "WorkflowReplayResultOutputs": ".workflow_replay_result_outputs",
+    "WorkflowReplayResultStatus": ".workflow_replay_result_status",
+    "WorkflowReplayUsage": ".workflow_replay_usage",
     "WorkflowRequest": ".workflow_request",
     "WorkflowRequestChunkStrategy": ".workflow_request_chunk_strategy",
     "WorkflowRequestSectionStrategy": ".workflow_request_section_strategy",
@@ -373,6 +385,12 @@ __all__ = [
     "WorkflowPrompt",
     "WorkflowPromptGroup",
     "WorkflowPromptRole",
+    "WorkflowReplayResponse",
+    "WorkflowReplayResult",
+    "WorkflowReplayResultExplanations",
+    "WorkflowReplayResultOutputs",
+    "WorkflowReplayResultStatus",
+    "WorkflowReplayUsage",
     "WorkflowRequest",
     "WorkflowRequestChunkStrategy",
     "WorkflowRequestSectionStrategy",

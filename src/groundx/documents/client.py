@@ -280,7 +280,7 @@ class DocumentsClient:
             Return only documents created before this time (exclusive).
 
         document_ids : typing.Optional[typing.Union[str, typing.Sequence[str]]]
-            Filter by 1 to 100 comma-separated document UUIDs. Missing or inaccessible documents are skipped.
+            Filter by 1 to 100 comma-separated document UUIDs. The API skips invalid IDs and ignores the filter if none are valid.
 
         next_token : typing.Optional[str]
             Pass the token from the previous response to get the next page with the same filters.
@@ -1141,7 +1141,7 @@ class AsyncDocumentsClient:
             Return only documents created before this time (exclusive).
 
         document_ids : typing.Optional[typing.Union[str, typing.Sequence[str]]]
-            Filter by 1 to 100 comma-separated document UUIDs. Missing or inaccessible documents are skipped.
+            Filter by 1 to 100 comma-separated document UUIDs. The API skips invalid IDs and ignores the filter if none are valid.
 
         next_token : typing.Optional[str]
             Pass the token from the previous response to get the next page with the same filters.

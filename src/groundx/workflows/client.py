@@ -8,6 +8,7 @@ from ..types.custom_workflow_leaf_field import CustomWorkflowLeafField
 from ..types.custom_workflow_output_route import CustomWorkflowOutputRoute
 from ..types.custom_workflow_step import CustomWorkflowStep
 from ..types.message_response import MessageResponse
+from ..types.workflow_replay_response import WorkflowReplayResponse
 from ..types.workflow_request_chunk_strategy import WorkflowRequestChunkStrategy
 from ..types.workflow_request_section_strategy import WorkflowRequestSectionStrategy
 from ..types.workflow_response import WorkflowResponse
@@ -225,6 +226,68 @@ class WorkflowsClient:
             custom_steps=custom_steps,
             output_routes=output_routes,
             leaf_fields=leaf_fields,
+            request_options=request_options,
+        )
+        return _response.data
+
+    def replay(
+        self,
+        *,
+        document_id: str,
+        yaml: str,
+        step: str,
+        chunk_indices: typing.Sequence[int],
+        explain_fields: typing.Optional[typing.Sequence[str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> WorkflowReplayResponse:
+        """
+        Test one custom extraction step against a completed document's saved X-Ray. Replay requires account access and a supported GroundX engine. It leaves the workflow and final extraction unchanged. Disable automatic retries for this call because a timeout can occur after the model runs.
+
+        Parameters
+        ----------
+        document_id : str
+            ID of a completed document owned by your account.
+
+        yaml : str
+            Contents of the candidate v1 workflow YAML file.
+
+        step : str
+            Name of the custom extraction step that produces the values to test.
+
+        chunk_indices : typing.Sequence[int]
+            One zero-based chunk index in the original document's X-Ray. A page-level section step runs on the entire matching section.
+
+        explain_fields : typing.Optional[typing.Sequence[str]]
+            Workflow field names to explain. This changes the prompt and still runs the full step.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        WorkflowReplayResponse
+            The step completed or its condition or prerequisite caused it to skip.
+
+        Examples
+        --------
+        from groundx import GroundX
+
+        client = GroundX(
+            api_key="YOUR_API_KEY",
+        )
+        client.workflows.replay(
+            document_id="documentId",
+            yaml="yaml",
+            step="step",
+            chunk_indices=[1],
+        )
+        """
+        _response = self._raw_client.replay(
+            document_id=document_id,
+            yaml=yaml,
+            step=step,
+            chunk_indices=chunk_indices,
+            explain_fields=explain_fields,
             request_options=request_options,
         )
         return _response.data
@@ -779,6 +842,76 @@ class AsyncWorkflowsClient:
             custom_steps=custom_steps,
             output_routes=output_routes,
             leaf_fields=leaf_fields,
+            request_options=request_options,
+        )
+        return _response.data
+
+    async def replay(
+        self,
+        *,
+        document_id: str,
+        yaml: str,
+        step: str,
+        chunk_indices: typing.Sequence[int],
+        explain_fields: typing.Optional[typing.Sequence[str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> WorkflowReplayResponse:
+        """
+        Test one custom extraction step against a completed document's saved X-Ray. Replay requires account access and a supported GroundX engine. It leaves the workflow and final extraction unchanged. Disable automatic retries for this call because a timeout can occur after the model runs.
+
+        Parameters
+        ----------
+        document_id : str
+            ID of a completed document owned by your account.
+
+        yaml : str
+            Contents of the candidate v1 workflow YAML file.
+
+        step : str
+            Name of the custom extraction step that produces the values to test.
+
+        chunk_indices : typing.Sequence[int]
+            One zero-based chunk index in the original document's X-Ray. A page-level section step runs on the entire matching section.
+
+        explain_fields : typing.Optional[typing.Sequence[str]]
+            Workflow field names to explain. This changes the prompt and still runs the full step.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        WorkflowReplayResponse
+            The step completed or its condition or prerequisite caused it to skip.
+
+        Examples
+        --------
+        import asyncio
+
+        from groundx import AsyncGroundX
+
+        client = AsyncGroundX(
+            api_key="YOUR_API_KEY",
+        )
+
+
+        async def main() -> None:
+            await client.workflows.replay(
+                document_id="documentId",
+                yaml="yaml",
+                step="step",
+                chunk_indices=[1],
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.replay(
+            document_id=document_id,
+            yaml=yaml,
+            step=step,
+            chunk_indices=chunk_indices,
+            explain_fields=explain_fields,
             request_options=request_options,
         )
         return _response.data

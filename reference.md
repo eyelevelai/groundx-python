@@ -490,7 +490,7 @@ client.documents.list(
 <dl>
 <dd>
 
-**document_ids:** `typing.Optional[typing.Union[typing.Optional[str], typing.Sequence[typing.Optional[str]]]]` — Filter by 1 to 100 comma-separated document UUIDs. Missing or inaccessible documents are skipped.
+**document_ids:** `typing.Optional[typing.Union[typing.Optional[str], typing.Sequence[typing.Optional[str]]]]` — Filter by 1 to 100 comma-separated document UUIDs. The API skips invalid IDs and ignores the filter if none are valid.
     
 </dd>
 </dl>
@@ -3086,6 +3086,116 @@ client.workflows.validate()
 <dd>
 
 **request:** `WorkflowRequest` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.workflows.<a href="src/groundx/workflows/client.py">replay</a>(...) -> WorkflowReplayResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Test one custom extraction step against a completed document's saved X-Ray. Replay requires account access and a supported GroundX engine. It leaves the workflow and final extraction unchanged. Disable automatic retries for this call because a timeout can occur after the model runs.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from groundx import GroundX
+from groundx.environment import GroundXEnvironment
+
+client = GroundX(
+    api_key="<value>",
+    environment=GroundXEnvironment.DEFAULT,
+)
+
+client.workflows.replay(
+    document_id="documentId",
+    yaml="yaml",
+    step="step",
+    chunk_indices=[
+        1
+    ],
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**document_id:** `str` — ID of a completed document owned by your account.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**yaml:** `str` — Contents of the candidate v1 workflow YAML file.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**step:** `str` — Name of the custom extraction step that produces the values to test.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**chunk_indices:** `typing.List[int]` — One zero-based chunk index in the original document's X-Ray. A page-level section step runs on the entire matching section.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**explain_fields:** `typing.Optional[typing.List[str]]` — Workflow field names to explain. This changes the prompt and still runs the full step.
     
 </dd>
 </dl>

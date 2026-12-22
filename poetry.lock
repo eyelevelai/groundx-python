@@ -3013,13 +3013,13 @@ typing-extensions = ">=4.14.1"
 
 [[package]]
 name = "pygments"
-version = "2.21.0"
+version = "2.21.1"
 description = "Pygments is a syntax highlighting package written in Python."
 optional = false
 python-versions = ">=3.9"
 files = [
-    {file = "pygments-2.21.0-py3-none-any.whl", hash = "sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"},
-    {file = "pygments-2.21.0.tar.gz", hash = "sha256:610ca751c9bc2492b38eb9a38a7fbc93edbbb2d7182edaf34e66ae493dee5c8c"},
+    {file = "pygments-2.21.1-py3-none-any.whl", hash = "sha256:25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6"},
+    {file = "pygments-2.21.1.tar.gz", hash = "sha256:53c6f74de0141a082ac434e208b3f467b4698804b75b40e5e1570f331b04243d"},
 ]
 
 [package.extras]
@@ -3677,13 +3677,13 @@ files = [
 
 [[package]]
 name = "types-boto3"
-version = "1.45.5"
-description = "Type annotations for boto3 1.45.5 generated with mypy-boto3-builder 8.12.0"
+version = "1.45.6"
+description = "Type annotations for boto3 1.45.6 generated with mypy-boto3-builder 8.12.0"
 optional = true
 python-versions = ">=3.9"
 files = [
-    {file = "types_boto3-1.45.5-py3-none-any.whl", hash = "sha256:245f132df59131025b551fd89f5fd1b263c57dc54e72d15721fb634d5b060fa2"},
-    {file = "types_boto3-1.45.5.tar.gz", hash = "sha256:77b5f128743b0d4a6c447ec2b7c4b770aae831230050565c1762f08457c36b5e"},
+    {file = "types_boto3-1.45.6-py3-none-any.whl", hash = "sha256:03e83dc93c1f60efac93ca002c94fe8e65dd723b35250c226a9947562ba3958b"},
+    {file = "types_boto3-1.45.6.tar.gz", hash = "sha256:92573d56b63bbb196193f8fe0dedcada8df873d1ee88458d58591f039b5cc5c9"},
 ]
 
 [package.dependencies]
@@ -3756,7 +3756,7 @@ bedrock-data-automation-runtime = ["types-boto3-bedrock-data-automation-runtime 
 bedrock-runtime = ["types-boto3-bedrock-runtime (>=1.45.0,<1.46.0)"]
 billing = ["types-boto3-billing (>=1.45.0,<1.46.0)"]
 billingconductor = ["types-boto3-billingconductor (>=1.45.0,<1.46.0)"]
-boto3 = ["boto3 (==1.45.5)"]
+boto3 = ["boto3 (==1.45.6)"]
 braket = ["types-boto3-braket (>=1.45.0,<1.46.0)"]
 budgets = ["types-boto3-budgets (>=1.45.0,<1.46.0)"]
 ce = ["types-boto3-ce (>=1.45.0,<1.46.0)"]
