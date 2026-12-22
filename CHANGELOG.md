@@ -7,6 +7,9 @@ Hand-written SDK surface changes. Generated releases are produced from
 
 ### Fixed
 
+- `GroundX` and `AsyncGroundX` now return the stored YAML text from
+  `workflows.get(id, format="yaml")`. Default and JSON reads still return
+  `WorkflowResponse`.
 - Custom-output readback preserves the difference between an absent collection step
   and an explicitly empty result when the workflow declares a collection default.
   Final output defaults fill missing keys after relationship placement.

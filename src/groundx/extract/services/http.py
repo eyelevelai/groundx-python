@@ -10,6 +10,8 @@ from urllib.parse import parse_qsl, unquote, urlsplit, urlunsplit
 import requests
 from .deadline import remaining_operation_seconds
 
+from groundx.core.request_options import RequestOptions
+
 DEFAULT_HTTP_CONNECT_TIMEOUT_SECONDS = 5.0
 DEFAULT_HTTP_READ_TIMEOUT_SECONDS = 30.0
 DEFAULT_HTTP_MAX_ATTEMPTS = 2
@@ -50,13 +52,14 @@ class WallClockDeadlineExceeded(TimeoutError):
 
 def bounded_generated_request_options(
     timeout_seconds: float = DEFAULT_GENERATED_CLIENT_TIMEOUT_SECONDS,
-) -> typing.Dict[str, typing.Any]:
+) -> RequestOptions:
     remaining = remaining_operation_seconds(timeout_seconds)
     assert remaining is not None
     if remaining <= 0:
         raise TimeoutError("generated client call exceeded operation deadline")
     return {
-        "timeout_in_seconds": remaining,
+        # Fern types seconds as int. HTTPX accepts fractional deadlines, including less than one second.
+        "timeout_in_seconds": remaining,  # type: ignore[typeddict-item]
         "max_retries": 0,
     }
 
