@@ -120,6 +120,7 @@ async def test_document_parquet_downloads(use_async: bool) -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.headers["X-API-Key"] == "test-key"
+        assert request.headers["Accept"] == "application/octet-stream"
         assert request.url.params["format"] == "parquet"
         paths.append(request.url.path)
         if request.url.path.endswith("/missing"):

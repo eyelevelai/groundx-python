@@ -488,6 +488,7 @@ class _RawDocumentsClient(RawDocumentsClient):
             f"v1/ingest/document/{kind}/{encode_path_param(document_id)}",
             method="GET",
             params={"format": "parquet"},
+            headers={"Accept": "application/octet-stream"},
             **opts,
         )
         return HttpResponse(response=response, data=_document_parquet(response))
@@ -574,6 +575,7 @@ class _AsyncRawDocumentsClient(AsyncRawDocumentsClient):
             f"v1/ingest/document/{kind}/{encode_path_param(document_id)}",
             method="GET",
             params={"format": "parquet"},
+            headers={"Accept": "application/octet-stream"},
             **opts,
         )
         return AsyncHttpResponse(response=response, data=_document_parquet(response))
