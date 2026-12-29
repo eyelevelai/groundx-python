@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 from groundx import AsyncGroundX, GroundX
+from groundx.core.request_options import RequestOptions
 from groundx.errors import BadRequestError, UnauthorizedError
 
 EXTRACTION_RESULTS = [
@@ -108,3 +109,40 @@ def test_get_xray_preserves_document_ranges() -> None:
         xray = client.documents.get_xray(document_id="document-1")
 
     assert xray.model_dump(by_alias=True, exclude_none=True)["documentParts"] == parts
+
+
+@pytest.mark.parametrize("use_async", [False, True])
+async def test_document_parquet_downloads(use_async: bool) -> None:
+    data = b"PAR1\xff\x00PAR1"
+    options: RequestOptions = {"additional_headers": {"X-Test": "download"}}
+    paths: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["X-API-Key"] == "test-key"
+        assert request.url.params["format"] == "parquet"
+        paths.append(request.url.path)
+        if request.url.path.endswith("/missing"):
+            return httpx.Response(401, json={"message": "unauthorized"})
+        assert request.headers["X-Test"] == "download"
+        return httpx.Response(200, content=data, headers={"Content-Type": "application/vnd.apache.parquet"})
+
+    transport = httpx.MockTransport(handler)
+    with pytest.raises(UnauthorizedError) as error:
+        if use_async:
+            async with httpx.AsyncClient(transport=transport) as http:
+                client = AsyncGroundX(api_key="test-key", httpx_client=http)
+                assert await client.documents.get_xray("doc", format="parquet", request_options=options) == data
+                assert await client.documents.get_extract("doc", format="parquet", request_options=options) == data
+                await client.documents.get_extract("missing", format="parquet")
+        else:
+            with httpx.Client(transport=transport) as sync_http:
+                sync = GroundX(api_key="test-key", httpx_client=sync_http)
+                assert sync.documents.get_xray("doc", format="parquet", request_options=options) == data
+                assert sync.documents.get_extract("doc", format="parquet", request_options=options) == data
+                sync.documents.get_extract("missing", format="parquet")
+    assert error.value.body == {"message": "unauthorized"}
+    assert paths == [
+        "/api/v1/ingest/document/xray/doc",
+        "/api/v1/ingest/document/extract/doc",
+        "/api/v1/ingest/document/extract/missing",
+    ]
