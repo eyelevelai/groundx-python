@@ -9,10 +9,17 @@ import httpx
 import requests
 from .client import AsyncGroundXBase, GroundXBase
 from .core.api_error import ApiError
+from .core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
+from .core.http_response import AsyncHttpResponse, HttpResponse
 from .core.jsonable_encoder import encode_path_param
 from .core.request_options import RequestOptions
 from .csv_splitter import CSVSplitter
+from .documents.client import AsyncDocumentsClient, DocumentsClient
+from .documents.raw_client import AsyncRawDocumentsClient, RawDocumentsClient
+from .documents.types import DocumentsGetExtractResponse
+from .errors import BadRequestError, UnauthorizedError
 from .types.document import Document
+from .types.document_xray import DocumentXray
 from .types.file_access_policy import FileAccessPolicy
 from .types.ingest_remote_document import IngestRemoteDocument
 from .types.ingest_response import IngestResponse
@@ -331,20 +338,43 @@ def split_doc(file: Path) -> typing.List[Path]:
     return []
 
 
-class _GetOptions(typing.TypedDict, total=False):
-    metadata_only: bool | None
+class _RequestOptions(typing.TypedDict, total=False):
     request_options: RequestOptions | None
 
 
-def _workflow_yaml(response: httpx.Response) -> str:
-    media_type = response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-    if response.status_code == 200 and media_type in ("application/yaml", "application/x-yaml"):
-        return response.text
+class _GetOptions(_RequestOptions, total=False):
+    metadata_only: bool | None
+
+
+def _media_type(response: httpx.Response) -> str:
+    return response.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+
+
+def _error_body(response: httpx.Response) -> typing.Any:
     try:
-        body = response.json()
+        return response.json()
     except ValueError:
-        body = response.text
-    raise ApiError(status_code=response.status_code, headers=dict(response.headers), body=body)
+        return response.text
+
+
+def _workflow_yaml(response: httpx.Response) -> str:
+    if response.status_code == 200 and _media_type(response) in ("application/yaml", "application/x-yaml"):
+        return response.text
+    raise ApiError(status_code=response.status_code, headers=dict(response.headers), body=_error_body(response))
+
+
+def _document_parquet(response: httpx.Response) -> bytes:
+    if response.status_code == 200 and _media_type(response) == "application/vnd.apache.parquet":
+        return response.content
+    headers = dict(response.headers)
+    if response.status_code == 200:
+        raise ApiError(status_code=200, headers=headers, body="Expected a Parquet response")
+    body = _error_body(response)
+    if response.status_code == 400:
+        raise BadRequestError(body=body, headers=headers)
+    if response.status_code == 401:
+        raise UnauthorizedError(body=body, headers=headers)
+    raise ApiError(status_code=response.status_code, headers=headers, body=body)
 
 
 class _WorkflowsClient(WorkflowsClient):
@@ -417,7 +447,192 @@ class _AsyncWorkflowsClient(AsyncWorkflowsClient):
         return _workflow_yaml(response)
 
 
+# Fern declares the JSON return type for both formats.
+class _RawDocumentsClient(RawDocumentsClient):
+    @overload  # type: ignore[override]
+    def get_xray(
+        self, document_id: str, *, format: Literal["parquet"], **opts: Unpack[_RequestOptions]
+    ) -> HttpResponse[bytes]: ...
+
+    @overload
+    def get_xray(
+        self, document_id: str, *, format: Literal["json"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> HttpResponse[DocumentXray]: ...
+
+    def get_xray(
+        self, document_id: str, *, format: Literal["json", "parquet"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> HttpResponse[DocumentXray] | HttpResponse[bytes]:
+        if format != "parquet":
+            return super().get_xray(document_id, **opts)
+        return self._parquet("xray", document_id, **opts)
+
+    @overload  # type: ignore[override]
+    def get_extract(
+        self, document_id: str, *, format: Literal["parquet"], **opts: Unpack[_RequestOptions]
+    ) -> HttpResponse[bytes]: ...
+
+    @overload
+    def get_extract(
+        self, document_id: str, *, format: Literal["json"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> HttpResponse[DocumentsGetExtractResponse]: ...
+
+    def get_extract(
+        self, document_id: str, *, format: Literal["json", "parquet"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> HttpResponse[DocumentsGetExtractResponse] | HttpResponse[bytes]:
+        if format != "parquet":
+            return super().get_extract(document_id, **opts)
+        return self._parquet("extract", document_id, **opts)
+
+    def _parquet(self, kind: str, document_id: str, **opts: Unpack[_RequestOptions]) -> HttpResponse[bytes]:
+        response = self._client_wrapper.httpx_client.request(
+            f"v1/ingest/document/{kind}/{encode_path_param(document_id)}",
+            method="GET",
+            params={"format": "parquet"},
+            headers={"Accept": "application/octet-stream"},
+            **opts,
+        )
+        return HttpResponse(response=response, data=_document_parquet(response))
+
+
+class _DocumentsClient(DocumentsClient):
+    _raw_client: _RawDocumentsClient
+
+    def __init__(self, *, client_wrapper: SyncClientWrapper):
+        self._raw_client = _RawDocumentsClient(client_wrapper=client_wrapper)
+
+    @property
+    def with_raw_response(self) -> _RawDocumentsClient:
+        return self._raw_client
+
+    @overload  # type: ignore[override]
+    def get_xray(self, document_id: str, *, format: Literal["parquet"], **opts: Unpack[_RequestOptions]) -> bytes: ...
+
+    @overload
+    def get_xray(
+        self, document_id: str, *, format: Literal["json"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> DocumentXray: ...
+
+    def get_xray(
+        self, document_id: str, *, format: Literal["json", "parquet"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> DocumentXray | bytes:
+        response = self._raw_client.get_xray(document_id, format=format, **opts)
+        return response.data
+
+    @overload  # type: ignore[override]
+    def get_extract(
+        self, document_id: str, *, format: Literal["parquet"], **opts: Unpack[_RequestOptions]
+    ) -> bytes: ...
+
+    @overload
+    def get_extract(
+        self, document_id: str, *, format: Literal["json"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> DocumentsGetExtractResponse: ...
+
+    def get_extract(
+        self, document_id: str, *, format: Literal["json", "parquet"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> DocumentsGetExtractResponse | bytes:
+        response = self._raw_client.get_extract(document_id, format=format, **opts)
+        return response.data
+
+
+class _AsyncRawDocumentsClient(AsyncRawDocumentsClient):
+    @overload  # type: ignore[override]
+    async def get_xray(
+        self, document_id: str, *, format: Literal["parquet"], **opts: Unpack[_RequestOptions]
+    ) -> AsyncHttpResponse[bytes]: ...
+
+    @overload
+    async def get_xray(
+        self, document_id: str, *, format: Literal["json"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> AsyncHttpResponse[DocumentXray]: ...
+
+    async def get_xray(
+        self, document_id: str, *, format: Literal["json", "parquet"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> AsyncHttpResponse[DocumentXray] | AsyncHttpResponse[bytes]:
+        if format != "parquet":
+            return await super().get_xray(document_id, **opts)
+        return await self._parquet("xray", document_id, **opts)
+
+    @overload  # type: ignore[override]
+    async def get_extract(
+        self, document_id: str, *, format: Literal["parquet"], **opts: Unpack[_RequestOptions]
+    ) -> AsyncHttpResponse[bytes]: ...
+
+    @overload
+    async def get_extract(
+        self, document_id: str, *, format: Literal["json"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> AsyncHttpResponse[DocumentsGetExtractResponse]: ...
+
+    async def get_extract(
+        self, document_id: str, *, format: Literal["json", "parquet"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> AsyncHttpResponse[DocumentsGetExtractResponse] | AsyncHttpResponse[bytes]:
+        if format != "parquet":
+            return await super().get_extract(document_id, **opts)
+        return await self._parquet("extract", document_id, **opts)
+
+    async def _parquet(self, kind: str, document_id: str, **opts: Unpack[_RequestOptions]) -> AsyncHttpResponse[bytes]:
+        response = await self._client_wrapper.httpx_client.request(
+            f"v1/ingest/document/{kind}/{encode_path_param(document_id)}",
+            method="GET",
+            params={"format": "parquet"},
+            headers={"Accept": "application/octet-stream"},
+            **opts,
+        )
+        return AsyncHttpResponse(response=response, data=_document_parquet(response))
+
+
+class _AsyncDocumentsClient(AsyncDocumentsClient):
+    _raw_client: _AsyncRawDocumentsClient
+
+    def __init__(self, *, client_wrapper: AsyncClientWrapper):
+        self._raw_client = _AsyncRawDocumentsClient(client_wrapper=client_wrapper)
+
+    @property
+    def with_raw_response(self) -> _AsyncRawDocumentsClient:
+        return self._raw_client
+
+    @overload  # type: ignore[override]
+    async def get_xray(
+        self, document_id: str, *, format: Literal["parquet"], **opts: Unpack[_RequestOptions]
+    ) -> bytes: ...
+
+    @overload
+    async def get_xray(
+        self, document_id: str, *, format: Literal["json"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> DocumentXray: ...
+
+    async def get_xray(
+        self, document_id: str, *, format: Literal["json", "parquet"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> DocumentXray | bytes:
+        response = await self._raw_client.get_xray(document_id, format=format, **opts)
+        return response.data
+
+    @overload  # type: ignore[override]
+    async def get_extract(
+        self, document_id: str, *, format: Literal["parquet"], **opts: Unpack[_RequestOptions]
+    ) -> bytes: ...
+
+    @overload
+    async def get_extract(
+        self, document_id: str, *, format: Literal["json"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> DocumentsGetExtractResponse: ...
+
+    async def get_extract(
+        self, document_id: str, *, format: Literal["json", "parquet"] | None = None, **opts: Unpack[_RequestOptions]
+    ) -> DocumentsGetExtractResponse | bytes:
+        response = await self._raw_client.get_extract(document_id, format=format, **opts)
+        return response.data
+
+
 class GroundX(GroundXBase):
+    _documents: typing.Optional[_DocumentsClient]
+
+    @property
+    def documents(self) -> _DocumentsClient:
+        if self._documents is None:
+            self._documents = _DocumentsClient(client_wrapper=self._client_wrapper)
+        return self._documents
+
     _workflows: typing.Optional[_WorkflowsClient]
 
     @property
@@ -1219,6 +1434,14 @@ class GroundX(GroundXBase):
 
 
 class AsyncGroundX(AsyncGroundXBase):
+    _documents: typing.Optional[_AsyncDocumentsClient]
+
+    @property
+    def documents(self) -> _AsyncDocumentsClient:
+        if self._documents is None:
+            self._documents = _AsyncDocumentsClient(client_wrapper=self._client_wrapper)
+        return self._documents
+
     _workflows: typing.Optional[_AsyncWorkflowsClient]
 
     @property
