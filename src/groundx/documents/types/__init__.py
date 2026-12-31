@@ -6,8 +6,14 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .documents_get_extract_request_format import DocumentsGetExtractRequestFormat
     from .documents_get_extract_response import DocumentsGetExtractResponse
-_dynamic_imports: typing.Dict[str, str] = {"DocumentsGetExtractResponse": ".documents_get_extract_response"}
+    from .documents_get_xray_request_format import DocumentsGetXrayRequestFormat
+_dynamic_imports: typing.Dict[str, str] = {
+    "DocumentsGetExtractRequestFormat": ".documents_get_extract_request_format",
+    "DocumentsGetExtractResponse": ".documents_get_extract_response",
+    "DocumentsGetXrayRequestFormat": ".documents_get_xray_request_format",
+}
 
 
 def __getattr__(attr_name: str) -> typing.Any:
@@ -31,4 +37,4 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["DocumentsGetExtractResponse"]
+__all__ = ["DocumentsGetExtractRequestFormat", "DocumentsGetExtractResponse", "DocumentsGetXrayRequestFormat"]
