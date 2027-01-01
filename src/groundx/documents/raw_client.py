@@ -35,7 +35,9 @@ from ..types.retry_failed_stage_response import RetryFailedStageResponse
 from ..types.sort import Sort
 from ..types.sort_order import SortOrder
 from ..types.website_source import WebsiteSource
+from .types.documents_get_extract_request_format import DocumentsGetExtractRequestFormat
 from .types.documents_get_extract_response import DocumentsGetExtractResponse
+from .types.documents_get_xray_request_format import DocumentsGetXrayRequestFormat
 from pydantic import ValidationError
 
 # this is used as the default value for optional parameters
@@ -1203,15 +1205,22 @@ class RawDocumentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def get_extract(
-        self, document_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        document_id: str,
+        *,
+        format: typing.Optional[DocumentsGetExtractRequestFormat] = None,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[DocumentsGetExtractResponse]:
         """
-        Get extracted data by document ID. Split PDFs return one object per document in page order. Check documentParts in X-Ray to confirm a split.
+        Get the fields extracted from a document as JSON (default) or Parquet.
 
         Parameters
         ----------
         document_id : str
-            The documentId of the document for which GroundX extract has extracted information.
+            The ID of the processed document.
+
+        format : typing.Optional[DocumentsGetExtractRequestFormat]
+            Choose `json` (default) or `parquet`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1224,6 +1233,9 @@ class RawDocumentsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"v1/ingest/document/extract/{encode_path_param(document_id)}",
             method="GET",
+            params={
+                "format": format,
+            },
             request_options=request_options,
         )
         try:
@@ -1268,15 +1280,22 @@ class RawDocumentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def get_xray(
-        self, document_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        document_id: str,
+        *,
+        format: typing.Optional[DocumentsGetXrayRequestFormat] = None,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[DocumentXray]:
         """
-        Look up X-Ray data for an existing document by documentId.
+        Get a document’s X-Ray as JSON (default) or Parquet.
 
         Parameters
         ----------
         document_id : str
-            The documentId of the document for which GroundX created an X-Ray.
+            The ID of the processed document.
+
+        format : typing.Optional[DocumentsGetXrayRequestFormat]
+            Choose `json` (default) or `parquet`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1289,6 +1308,9 @@ class RawDocumentsClient:
         _response = self._client_wrapper.httpx_client.request(
             f"v1/ingest/document/xray/{encode_path_param(document_id)}",
             method="GET",
+            params={
+                "format": format,
+            },
             request_options=request_options,
         )
         try:
@@ -1417,7 +1439,7 @@ class RawDocumentsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[FileLinkResponse]:
         """
-        Create a temporary download link for a file, page, crop, X-Ray or extraction output you own. The link stops working at expiresAt without changing the file's policy or other URLs. The recipient may also need an API key, depending on requireAuthentication. Storage-signed links remain valid until expiry even if a policy or API key changes.
+        Create a temporary download link for a file, page, crop, X-Ray or extraction output you own. The link stops working at expiresAt without changing the file's policy or other URLs. A GroundX X-Ray share includes links to the original file, page images and crops. These links have the same expiration and authentication requirement as the X-Ray. Storage-signed links remain valid until expiry even if a policy or API key changes.
 
         Parameters
         ----------
@@ -1426,7 +1448,7 @@ class RawDocumentsClient:
         asset : AssetSelector
 
         require_authentication : typing.Optional[bool]
-            True requires the owning account's API key in X-API-Key. False lets anyone with the link read the file. Both links expire at expiresAt. Omit to create a storage-signed link that needs no GroundX key.
+            Set to true to require an API key authorized for the owning account on each request. If false or omitted, anyone with the link can download the file until expiresAt.
 
         expires_in_seconds : typing.Optional[int]
             Link lifetime in seconds. Cannot exceed the effective policy's urlTtlSeconds. Omit to use that maximum.
@@ -2702,15 +2724,22 @@ class AsyncRawDocumentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def get_extract(
-        self, document_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        document_id: str,
+        *,
+        format: typing.Optional[DocumentsGetExtractRequestFormat] = None,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[DocumentsGetExtractResponse]:
         """
-        Get extracted data by document ID. Split PDFs return one object per document in page order. Check documentParts in X-Ray to confirm a split.
+        Get the fields extracted from a document as JSON (default) or Parquet.
 
         Parameters
         ----------
         document_id : str
-            The documentId of the document for which GroundX extract has extracted information.
+            The ID of the processed document.
+
+        format : typing.Optional[DocumentsGetExtractRequestFormat]
+            Choose `json` (default) or `parquet`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -2723,6 +2752,9 @@ class AsyncRawDocumentsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"v1/ingest/document/extract/{encode_path_param(document_id)}",
             method="GET",
+            params={
+                "format": format,
+            },
             request_options=request_options,
         )
         try:
@@ -2767,15 +2799,22 @@ class AsyncRawDocumentsClient:
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     async def get_xray(
-        self, document_id: str, *, request_options: typing.Optional[RequestOptions] = None
+        self,
+        document_id: str,
+        *,
+        format: typing.Optional[DocumentsGetXrayRequestFormat] = None,
+        request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[DocumentXray]:
         """
-        Look up X-Ray data for an existing document by documentId.
+        Get a document’s X-Ray as JSON (default) or Parquet.
 
         Parameters
         ----------
         document_id : str
-            The documentId of the document for which GroundX created an X-Ray.
+            The ID of the processed document.
+
+        format : typing.Optional[DocumentsGetXrayRequestFormat]
+            Choose `json` (default) or `parquet`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -2788,6 +2827,9 @@ class AsyncRawDocumentsClient:
         _response = await self._client_wrapper.httpx_client.request(
             f"v1/ingest/document/xray/{encode_path_param(document_id)}",
             method="GET",
+            params={
+                "format": format,
+            },
             request_options=request_options,
         )
         try:
@@ -2916,7 +2958,7 @@ class AsyncRawDocumentsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[FileLinkResponse]:
         """
-        Create a temporary download link for a file, page, crop, X-Ray or extraction output you own. The link stops working at expiresAt without changing the file's policy or other URLs. The recipient may also need an API key, depending on requireAuthentication. Storage-signed links remain valid until expiry even if a policy or API key changes.
+        Create a temporary download link for a file, page, crop, X-Ray or extraction output you own. The link stops working at expiresAt without changing the file's policy or other URLs. A GroundX X-Ray share includes links to the original file, page images and crops. These links have the same expiration and authentication requirement as the X-Ray. Storage-signed links remain valid until expiry even if a policy or API key changes.
 
         Parameters
         ----------
@@ -2925,7 +2967,7 @@ class AsyncRawDocumentsClient:
         asset : AssetSelector
 
         require_authentication : typing.Optional[bool]
-            True requires the owning account's API key in X-API-Key. False lets anyone with the link read the file. Both links expire at expiresAt. Omit to create a storage-signed link that needs no GroundX key.
+            Set to true to require an API key authorized for the owning account on each request. If false or omitted, anyone with the link can download the file until expiresAt.
 
         expires_in_seconds : typing.Optional[int]
             Link lifetime in seconds. Cannot exceed the effective policy's urlTtlSeconds. Omit to use that maximum.

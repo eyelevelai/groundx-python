@@ -146,7 +146,7 @@ if typing.TYPE_CHECKING:
     from . import api_key, buckets, customer, documents, groups, health, search, workflows
     from ._default_clients import DefaultAioHttpClient, DefaultAsyncHttpxClient
     from .customer import CustomerGetUsageRequestMetric
-    from .documents import DocumentsGetExtractResponse
+    from .documents import DocumentsGetExtractRequestFormat, DocumentsGetExtractResponse, DocumentsGetXrayRequestFormat
     from .environment import GroundXEnvironment
     from .ingest import AsyncGroundX, GroundX
     from .search import SearchContentRequestId
@@ -207,7 +207,9 @@ _dynamic_imports: typing.Dict[str, str] = {
     "DocumentXrayChunk": ".types",
     "DocumentXrayPage": ".types",
     "DocumentXrayPart": ".types",
+    "DocumentsGetExtractRequestFormat": ".documents",
     "DocumentsGetExtractResponse": ".documents",
+    "DocumentsGetXrayRequestFormat": ".documents",
     "EffectivePolicy": ".types",
     "EffectivePolicyMode": ".types",
     "ExtractionProvenance": ".types",
@@ -384,7 +386,9 @@ __all__ = [
     "DocumentXrayChunk",
     "DocumentXrayPage",
     "DocumentXrayPart",
+    "DocumentsGetExtractRequestFormat",
     "DocumentsGetExtractResponse",
+    "DocumentsGetXrayRequestFormat",
     "EffectivePolicy",
     "EffectivePolicyMode",
     "ExtractionProvenance",

@@ -65,6 +65,14 @@ class DocumentDetail(UniversalBaseModel):
         FieldMetadata(alias="extractionProvenance"),
         pydantic.Field(alias="extractionProvenance"),
     ] = None
+    manual_extraction: typing_extensions.Annotated[
+        typing.Optional[bool],
+        FieldMetadata(alias="manualExtraction"),
+        pydantic.Field(
+            alias="manualExtraction",
+            description="Whether GroundX selected this document for manual extraction (omitted if unknown). Check `extractionReady` to see if the results are available.",
+        ),
+    ] = None
     extraction_ready: typing_extensions.Annotated[
         typing.Optional[bool],
         FieldMetadata(alias="extractionReady"),
