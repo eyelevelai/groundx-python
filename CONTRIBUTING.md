@@ -30,10 +30,12 @@ poetry build
 
 Read the affected source, upstream Fern definition or input, downstream SDK
 consumers, shared helpers, and nearest preserved tests before editing. Reuse
-existing patterns and make the smallest sufficient change. Extend an existing
-test when it can prove a consequential regression. Add a new case only when
-that behavior is otherwise
-unprotected; keep required extraction replays and validation gates.
+existing patterns and make the smallest sufficient change. Prefer extending the
+pytest suite that exercises the behavior. Fern preserves both `tests/extract/` for
+extraction and `tests/custom/` for SDK cases such as ingest and transport.
+Weigh the likelihood and impact of a missed failure against repeated setup
+across sync and async clients. Cover distinct behavior and preserve required
+extraction replays and validation checks.
 
 Run the test suite:
 

@@ -16,7 +16,7 @@ in the linked docs, not in this entrypoint.
 | [Custom output readback contract](openspec/specs/custom-output-readback/spec.md) | You are changing custom-output readback, the relationship matcher, or the exported `select_relationship_parent` parent-selection primitive and its `<field>__conflicts` read-side convention. |
 | [Extraction fixture replay](CONTRIBUTING.md#extraction-fixture-replay) | Registering a case in Studio Harness, refreshing a fixture, or running the full offline SDK replay of a promoted pack. |
 | Workflow authoring path | You are creating, updating, or managing extraction workflows. Follow the canonical statement in the Studio Harness `groundx-extraction-workflows` skill, `references/4_sdk_integration.md` §6 ("One workflow authoring path"). |
-| [`tests/custom/`](tests/custom/) | You are adding hand-written regression coverage around generated or preserved SDK behavior. |
+| [Testing](CONTRIBUTING.md#testing) | You are choosing where to add or extend regression coverage. |
 | [`eyelevel-fern-config`](https://github.com/eyelevelai/eyelevel-fern-config) | You need an API-shape, generated model, endpoint, package metadata, or SDK generation change. |
 | [`scripts/check-line-endings.sh`](scripts/check-line-endings.sh) | You need to verify tracked files use LF line endings (run before pushing; also enforced in CI). |
-| Private Studio Harness `engineering-review` skill | Before approving or executing a nontrivial plan, and before reviewing a ticket, comment thread, or pull request. A passing validator proves structure, not executability or behavioral protection. |
+| [Plan and code review](CONTRIBUTING.md) | Before approving or executing nontrivial plans or reviewing tickets and PRs, check source, callers and tests. Use the Studio Harness `engineering-review` skill when available. |
